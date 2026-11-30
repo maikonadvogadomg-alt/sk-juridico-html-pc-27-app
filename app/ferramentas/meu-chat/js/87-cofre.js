@@ -13,28 +13,45 @@
     const gh = await MC.banco.kv('ghToken', ''); if (gh) out.push({ grupo: '🐙', nome: 'GitHub (token)', valor: gh });
     const ex = await MC.banco.kv('expoToken', ''); if (ex) out.push({ grupo: '☁️', nome: 'Expo (token)', valor: ex });
     ((await MC.banco.kv('cofreOutras', [])) || []).forEach((x) => out.push({ grupo: '🤖', nome: (x.apelido || x.provedor) + ' (veio de outro app)', valor: x.chave }));
-    ((await MC.banco.kv('minhasChaves', [])) || []).forEach((x) => out.push({ grupo: '📌', nome: x.nome, valor: x.valor }));
+    ((await MC.banco.kv('minhasChaves', [])) || []).forEach((x, j) => out.push({ grupo: '📌', nome: x.nome, valor: x.valor, minha: j }));
     return out;
   }
 
   async function pintar() {
     const el = MC.$('#cartao-cofre'); if (!el) return;
     const l = await todas(), m = window.CofreArquivo ? CofreArquivo.mascara : (v) => '••••••';
-    el.innerHTML = '<h3>🔐 Cofre de chaves</h3><p class="mudo pequeno">Todas as chaves guardadas aqui. 👁 mostra, 📋 copia. Para levar para outro app ou aparelho (Mini SK, outro celular, o PC): <b>⬇ Baixar só as chaves</b> — fica trancado com uma senha sua — e lá use <b>⬆ Trazer chaves</b>. Assim não precisa passar pelo WhatsApp.</p>' +
+    el.innerHTML = '<h3>🔐 Cofre de chaves e senhas</h3><p class="pequeno"><b>Guarde aqui</b> (e não na conversa) as chaves, senhas e tokens que você precisa lembrar. Na nuvem elas vão <b>trancadas</b> com a sua senha do login: nem o Supabase consegue ler.</p>' +
+      '<div class="linha"><button class="bt primario" id="cofre-novo">➕ Guardar uma senha ou chave</button><button class="bt" id="cofre-nuvem">☁️ Mandar o cofre trancado para a nuvem</button></div>' +
+      '<p class="mudo pequeno">Todas as chaves guardadas aqui. 👁 mostra, 📋 copia. Para levar para outro app ou aparelho (Mini SK, outro celular, o PC): <b>⬇ Baixar só as chaves</b> — fica trancado com uma senha sua — e lá use <b>⬆ Trazer chaves</b>. Assim não precisa passar pelo WhatsApp.</p>' +
       '<div class="linha"><button class="bt primario" id="cofre-baixar">⬇ Baixar só as chaves</button><button class="bt" id="cofre-trazer">⬆ Trazer chaves</button><input type="file" id="cofre-arq" accept=".json,application/json" hidden></div>' +
-      (l.length ? l.map((x, i) => '<div class="chave" data-ci="' + i + '"><div style="flex:1;min-width:0"><b>' + x.grupo + ' ' + E(x.nome) + '</b><div class="pequeno mudo" style="font-family:monospace;word-break:break-all">' + E(abertas[i] ? x.valor : m(x.valor)) + '</div></div><button class="ic" data-cc="ver" title="Mostrar">👁</button><button class="ic" data-cc="copiar" title="Copiar">📋</button></div>').join('') : '<p class="pequeno mudo">Nenhuma chave guardada ainda.</p>') +
+      (l.length ? l.map((x, i) => '<div class="chave" data-ci="' + i + '"><div style="flex:1;min-width:0"><b>' + x.grupo + ' ' + E(x.nome) + '</b><div class="pequeno mudo" style="font-family:monospace;word-break:break-all">' + E(abertas[i] ? x.valor : m(x.valor)) + '</div></div><button class="ic" data-cc="ver" title="Mostrar">👁</button><button class="ic" data-cc="copiar" title="Copiar">📋</button>' + (x.minha != null ? '<button class="ic" data-cc="tirar" title="Tirar do cofre">🗑</button>' : '') + '</div>').join('') : '<p class="pequeno mudo">Nenhuma chave guardada ainda.</p>') +
       '<div id="cofre-status" class="pequeno"></div>';
     el.onclick = async (e) => {
       const b = e.target.closest('button'); if (!b) return;
       try {
         if (b.id === 'cofre-baixar') return await baixar();
         if (b.id === 'cofre-trazer') return MC.$('#cofre-arq').click();
+        if (b.id === 'cofre-novo') { const nome = prompt('Nome (ex.: Senha do Supabase, Token do GitHub):'); if (!nome) return; const valor = prompt('Cole a senha ou a chave:'); if (!valor) return; await guardar(nome, valor); return mandarNuvem(true); }
+        if (b.id === 'cofre-nuvem') return mandarNuvem(false);
         const row = b.closest('[data-ci]'); if (!row) return; const i = +row.dataset.ci, lista = await todas();
         if (b.dataset.cc === 'ver') { abertas[i] = !abertas[i]; pintar(); }
         if (b.dataset.cc === 'copiar') MC.copiar(lista[i].valor);
+        if (b.dataset.cc === 'tirar' && lista[i].minha != null) { if (!confirm('Tirar "' + lista[i].nome + '" do cofre?')) return; const ex = (await MC.banco.kv('minhasChaves', [])) || []; ex.splice(lista[i].minha, 1); await MC.banco.kvSet('minhasChaves', ex); abertas = {}; pintar(); status('🗑 Tirei do cofre deste aparelho. Toque em ☁️ Mandar o cofre para tirar da nuvem também.'); }
       } catch (er) { status('⚠ ' + er.message); }
     };
     MC.$('#cofre-arq').onchange = (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) trazer(f).catch((er) => status('⚠ ' + er.message)); };
+  }
+  // 📌 guardar uma coisa no cofre (usado também pelo chat, quando você cola uma chave secreta)
+  async function guardar(nome, valor) {
+    const ex = (await MC.banco.kv('minhasChaves', [])) || [];
+    if (!ex.some((x) => x.valor === valor)) ex.push({ nome: String(nome).trim() || 'Sem nome', valor: String(valor), quando: Date.now() });
+    await MC.banco.kvSet('minhasChaves', ex); if (MC.$('#cartao-cofre')) pintar();
+  }
+  // ☁️ tranca tudo com a senha do LOGIN (ela não fica guardada) e manda para a nuvem
+  async function mandarNuvem(depoisDeGuardar) {
+    if (!MC.nuvem || !MC.nuvem.logado() || MC.nuvem.ehNeon()) { status(depoisDeGuardar ? '🔐 Guardado neste aparelho. (Entre na nuvem para ele ir para os outros aparelhos.)' : 'Entre com o seu e-mail e senha primeiro.'); return; }
+    const senha = prompt((depoisDeGuardar ? '🔐 Guardado aqui.\n\n' : '') + 'Para mandar o cofre para a nuvem TRANCADO, digite a sua senha do login (ela não fica guardada).\nCancelar = fica só neste aparelho.'); if (!senha) { status('🔐 Ficou só neste aparelho.'); return; }
+    status('⏳ Trancando e mandando…'); try { const r = await MC.nuvem.chavesComLogin(senha); status(r || '🔐 Pronto.'); MC.aviso(r || '🔐 Pronto.', 'ok'); } catch (e) { status('⚠ ' + e.message); } pintar();
   }
   const status = (t) => { const s = MC.$('#cofre-status'); if (s) s.textContent = t; };
 
@@ -91,5 +108,7 @@
     MC.aviso(n ? '🔐 ' + n + ' chave(s) trazida(s)' : 'Nada novo no arquivo', 'ok');
   }
 
-  MC.cofre = { pintar, baixar, trazer, todas, selarTexto, trazerTexto, conteudo };
+  document.addEventListener('DOMContentLoaded', () => { const b = document.getElementById('bt-cofre'); if (b) b.onclick = () => MC.cofre.abrir(); });
+  setTimeout(() => { const b = document.getElementById('bt-cofre'); if (b && !b.onclick) b.onclick = () => MC.cofre.abrir(); }, 0);
+  MC.cofre = { guardar, mandarNuvem, abrir: async () => { if (MC.config && MC.config.abrir) await MC.config.abrir(); setTimeout(() => { const c = MC.$('#cartao-cofre'); if (c) c.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 300); }, pintar, baixar, trazer, todas, selarTexto, trazerTexto, conteudo };
 })(window.MC);

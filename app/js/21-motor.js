@@ -52,7 +52,11 @@
     const modelo = acao.motor ? PROMPTS[acao.motor] : acao.p ? acao.p : 'Atenda ao pedido do advogado abaixo.\n\nTEXTO:\n{{textos}}';
     const corpo = (texto || '') + (pedidoExtra ? '\n\nPEDIDO DO ADVOGADO: ' + pedidoExtra : '');
     const seguro = corpo.length > 800000 ? corpo.slice(0, 800000) : corpo;
-    const prefixo = ementasTxt ? '⚖️ EMENTAS SELECIONADAS PELO ADVOGADO — CITE-AS LITERALMENTE NA SEÇÃO DA JURISPRUDÊNCIA:\n' + ementasTxt + '\n---\n\n' : '';
+    const prefixo = ementasTxt ? '⚖️ EMENTAS SELECIONADAS PELO ADVOGADO — como usar (28/11, regra do Dr. Maikon):\n' +
+      '1) ESCOLHA as melhores para ESTE caso: de 1 a 3, nunca todas. O juiz não quer ler tudo.\n' +
+      '2) Para cada uma, a IDENTIFICAÇÃO (tribunal, classe e número do processo, relator, órgão julgador, data do julgamento/publicação — a linha de referência do fim ou do começo da ementa) vai COPIADA EXATAMENTE como no original, sem mudar uma letra, um número ou a ordem.\n' +
+      '3) O TEXTO da ementa vai RESUMIDO: só o trecho que interessa ao caso, com as PALAVRAS DO PRÓPRIO JULGADO (corte com […], nunca reescreva), e a parte decisiva em **negrito**.\n' +
+      '4) Nunca invente ementa, número, relator ou data. Se nenhuma servir, diga isso.\n' + ementasTxt + '\n---\n\n' : '';
     const usuario = prefixo + (modelo.includes('{{textos}}') ? modelo.replace('{{textos}}', seguro) : modelo + '\n\n' + seguro);
     const maxTokens = tamanho === 'curta' ? (ef <= 2 ? 8192 : 16384) : 65536;
     return { sistema, usuario, maxTokens };

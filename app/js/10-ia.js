@@ -19,6 +19,7 @@
     openai: { nome: 'OpenAI (ChatGPT)', url: 'https://api.openai.com/v1', chave: 'oaChave', modelo: 'oaModelo' },
     groq: { nome: 'Groq', url: 'https://api.groq.com/openai/v1', chave: 'groqChave', modelo: 'groqModelo' },
     monica: { nome: 'Monica', url: 'https://openapi.monica.im/v1', chave: 'moChave', modelo: 'moModelo' }, // 23/11: a chave de API da Monica (platform.monica.im)
+    perplexity: { nome: 'Perplexity', url: 'https://api.perplexity.ai', chave: 'ppChave', modelo: 'ppModelo' }, // 27/11: traz as FONTES (links) junto
     compat: { nome: 'Outra (compatível)', url: '', chave: 'cpChave', modelo: 'cpModelo' },
   };
   const OLLAMA = 'http://127.0.0.1:11434';
@@ -161,7 +162,12 @@
     if (chave) h.Authorization = 'Bearer ' + chave;
     if (qual === 'openrouter') { h['HTTP-Referer'] = location.origin.startsWith('http') ? location.origin : 'https://assistente-juridico.local'; h['X-Title'] = 'Assistente Juridico'; }
     let r;
-    const corpo = JSON.stringify({ model: c[d.modelo] || undefined, temperature: 0.4, messages: [{ role: 'system', content: sistema || sistemaBase() }].concat(mensagens) });
+    let msgs = mensagens;
+    if (qual === 'perplexity') { // a Perplexity exige pergunta e resposta alternadas, começando pela pergunta
+      msgs = []; mensagens.forEach((m) => { const role = m.role === 'assistant' ? 'assistant' : 'user'; const u = msgs[msgs.length - 1]; if (u && u.role === role) u.content += '\n\n' + m.content; else msgs.push({ role, content: String(m.content || '') }); });
+      if (msgs.length && msgs[0].role !== 'user') msgs.unshift({ role: 'user', content: '(continuação)' });
+    }
+    const corpo = JSON.stringify({ model: c[d.modelo] || (qual === 'perplexity' ? 'sonar' : undefined), temperature: 0.4, messages: [{ role: 'system', content: sistema || sistemaBase() }].concat(msgs) });
     try {
       try { r = await fetch(base + '/chat/completions', { method: 'POST', signal: sinal, headers: h, body: corpo }); }
       catch (e0) { // 🔌 26/11: o navegador bloqueou (CORS — ex.: Monica)? No programa do PC, vai pela ponte /proxy/ia.
@@ -175,7 +181,10 @@
     catch (e) { if (e.name === 'AbortError') throw e; throw new Error('Sem conexão com a ' + d.nome + '.' + (qual === 'monica' && location.hostname !== '127.0.0.1' ? ' (A Monica não deixa o navegador falar direto com ela — use no programa do PC.)' : '')); }
     if (!r.ok) { const er = new Error(d.nome + ': ' + (await textoDeErro(r))); er.status = r.status; throw er; }
     const j = await r.json();
-    return (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+    let txt = (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+    const fontes = j.citations || (j.search_results || []).map((x) => x.url);
+    if (fontes && fontes.length) txt += '\n\n**Fontes:**\n' + fontes.map((u, i) => (i + 1) + '. ' + u).join('\n');
+    return txt;
   }
   // ── Claude (Anthropic) ──
   async function claude(mensagens, sistema, sinal) {
@@ -234,7 +243,7 @@
     gerar, modelos, sistemaBase, cfg, salvar, gFetch,
     temChave: () => { const c = cfg(); if (c.provedor === 'ollama' || c.provedor === 'compat') return true; if (c.provedor === 'claude') return !!c.clChave; if (COMPAT[c.provedor]) return !!c[COMPAT[c.provedor].chave]; return !!(c.chave || c.groqChave); },
     ollamaInfo, OLLAMA, COMPAT, modelosOpenRouter,
-    NOMES: { gemini: '✨ Gemini', ollama: '🦙 Ollama', openrouter: '🔀 OpenRouter', openai: '🟢 OpenAI', claude: '🟠 Claude', groq: '⚡ Groq', monica: '🟣 Monica', compat: '🔌 Compatível' },
+    NOMES: { gemini: '✨ Gemini', ollama: '🦙 Ollama', openrouter: '🔀 OpenRouter', openai: '🟢 OpenAI', claude: '🟠 Claude', groq: '⚡ Groq', monica: '🟣 Monica', perplexity: '🔎 Perplexity', compat: '🔌 Compatível' },
     async testar() { const t = await gerar({ mensagens: [{ role: 'user', content: 'Responda só: OK' }], sistema: 'Responda apenas OK.' }); return t.trim(); },
   };
 })(window.J);

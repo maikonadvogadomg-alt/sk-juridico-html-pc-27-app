@@ -142,12 +142,19 @@ create policy "cada um ve o seu" on public.mc_itens for all
   }
 
   // 17/11: entrar pela tela de login (ou pela ⚙️ Config)
+  // 🔐 28/11: chave nova ou trocada na ⚙️ Config depois de entrar → vai sozinha para a nuvem (trancada com a sua senha)
+  let senhaMem = '', tChaves = null;
+  (function ganchoChaves() {
+    const set0 = J.pref.set;
+    J.pref.set = (k, v) => { set0(k, v); if (k === 'ia' && senhaMem && sessao()) { clearTimeout(tChaves); tChaves = setTimeout(() => chavesComLogin(senhaMem).catch(() => {}), 1200); } };
+  })();
   async function entrar(email, senha, criar) {
     email = String(email || '').trim();
     if (!email || !senha) throw new Error('Escreva o e-mail e a senha.');
     const j = criar ? await auth('signup', { email, password: senha }) : await auth('token?grant_type=password', { email, password: senha });
     if (!guardarSessao(j)) return { confirmar: true };
     gravarMC('tipo', 'supabase'); J.pref.set('nuvem:ultimo', 0); J.pref.set('nuvem:ultTipo', ''); J.pref.set('nuvem:ultId', '');
+    senhaMem = senha;
     let chaves = ''; try { chaves = await chavesComLogin(senha); } catch (e) { chaves = ''; }
     if (J.online && J.online.limpaCache) J.online.limpaCache();
     setTimeout(() => J.emit('nuvem', 1), 0);

@@ -52,7 +52,7 @@
 
   function definirContexto(nome, texto) {
     if (!conv) conv = nova();
-    conv.contexto = { nome, texto: texto.slice(0, 600000) };
+    conv.contexto = { nome, texto: String(texto) };
     if (texto.length > 600000) J.aviso('Texto muito grande: usei só o começo. Para processos enormes, passe antes no 🧹 Limpador.');
     pintarContexto(); guardar(); J.aviso('📎 Agora a conversa é sobre: ' + nome, 'ok');
   }

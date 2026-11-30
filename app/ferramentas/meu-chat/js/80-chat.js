@@ -107,8 +107,19 @@
   async function mandar(textoForcado) {
     if (controle) { controle.abort(); return; }
     const ent = MC.$('#entrada');
-    const texto = (textoForcado != null ? textoForcado : ent.value).trim();
+    let texto = (textoForcado != null ? textoForcado : ent.value).trim();
     if (!texto && !anexos.length) return;
+    // 🛡 20/11: chave secreta colada no chat iria para a IA e para a nuvem
+    const seg = window.Segredos ? Segredos.achar(texto) : [];
+    if (seg.length) {
+      if (!confirm('🛡 Isso parece uma CHAVE SECRETA:\n• ' + [...new Set(seg.map((a) => a.nome))].join('\n• ') + '\n\nNa conversa ela iria para a IA e ficaria aberta.\n\nOK = guardar no 🔐 Cofre (trancado) e tirar da mensagem\nCancelar = não fazer nada')) return;
+      for (const a of seg) await MC.cofre.guardar(a.nome + ' (' + new Date().toLocaleDateString('pt-BR') + ')', a.trecho);
+      texto = Segredos.tampar(texto);
+      const sobra = texto.replace(/\[🔒 chave secreta tirada\]/g, '').trim();
+      ent.value = '';
+      if (!sobra && !anexos.length) { MC.aviso('🔐 Guardei no Cofre (botão 🔐 lá em cima). Não mandei nada para a IA.', 'ok'); await MC.cofre.mandarNuvem(true); return; }
+      MC.aviso('🔐 Guardei a chave no Cofre e mandei o resto sem ela.', 'ok');
+    }
     MC.voz.pararFala();
     conv.msgs.push({ id: MC.uid(), papel: 'eu', texto, fotos: anexos.slice(), quando: Date.now() });
     if (conv.titulo === 'Nova conversa' && texto) conv.titulo = texto.slice(0, 48) + (texto.length > 48 ? '…' : '');
@@ -288,7 +299,6 @@
           if (/^image\//.test(f.type)) { await anexar([f]); continue; }
           let t = '';
           if (/\.zip$/i.test(f.name)) { await MC.arquivos.abrirZip(f); continue; } // 📦 17/11: abre aqui dentro e você escolhe o que vai
-          if (f.size > 5e6) throw new Error('grande demais (máx. 5 MB) — mande em .zip');
           t = 'Arquivo: ' + f.name + '\n```\n' + (await MC.arquivos.textoDoArquivo(f)) + '\n```\n'; // 🔤 acentos certos (UTF-8 ou Windows)
           ent.value += (ent.value ? '\n\n' : '') + t; ent.dispatchEvent(new Event('input'));
           MC.aviso('📎 ' + f.name + ' anexado', 'ok');

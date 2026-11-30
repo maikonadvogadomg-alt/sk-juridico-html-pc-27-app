@@ -27,11 +27,11 @@
     const dentro = (() => { try { return window.parent !== window; } catch (e) { return true; } })();
     const KS = J.nuvem && J.nuvem.chave ? J.nuvem.chave('sessao') : 'meuchat:nuvem:sessao';
     const raw = localStorage.getItem(KS); const s0 = raw ? JSON.parse(raw) : null;
-    if (!dentro && s0 && J.nuvem && J.nuvem.temEmb() && J.pref.get('entrada:sempre', true) !== false) { emailAntes = s0.email || ''; localStorage.setItem(KS, 'null'); }
+    if (!dentro && s0 && J.nuvem && J.nuvem.temEmb() && J.pref.get('entrada:sempre', false) === true) { emailAntes = s0.email || ''; localStorage.setItem(KS, 'null'); }
   } catch (e) {}
   try { // 🐘 26/11: conta no Neon — mesma regra: pede a senha toda vez que o app abre
     const dentro = (() => { try { return window.parent !== window; } catch (e) { return true; } })();
-    if (J.conta && J.conta.ativa() && !dentro && J.pref.get('entrada:sempre', true) !== false) { const s0 = J.conta.sessao(); if (s0) { emailAntes = s0.email || ''; localStorage.setItem('sk:conta:sessao', 'null'); } }
+    if (J.conta && J.conta.ativa() && !dentro && J.pref.get('entrada:sempre', false) === true) { const s0 = J.conta.sessao(); if (s0) { emailAntes = s0.email || ''; localStorage.setItem('sk:conta:sessao', 'null'); } }
   } catch (e) {}
   const E = J.esc;
   const comConta = () => !!(J.conta && J.conta.ativa());
@@ -54,7 +54,7 @@
       '<label class="ent-rot" for="ent-email">E-mail</label><input id="ent-email" type="email" autocomplete="username" inputmode="email" placeholder="seu@email.com" value="' + E(emailAntes || J.pref.get('entrada:email', '')) + '">' +
       '<label class="ent-rot" for="ent-senha">Senha</label><div class="ent-senha"><input id="ent-senha" type="password" autocomplete="current-password" placeholder="mínimo 6"><button type="button" class="ent-olho" data-e="olho" aria-label="Mostrar a senha">👁</button></div>' +
       (comConta() ? '<details class="ent-cfg"><summary>⚙ 1ª vez: preparar o banco (só uma vez, num aparelho só)</summary>' +
-        '<ol class="ent-passos"><li>No <b>neon.tech</b>, abra o projeto do banco <b>' + E(window.CONTA_NEON.host.split('.')[0]) + '</b> → <b>Connect</b> → toque no 👁 e copie o endereço que começa com <b>postgresql://</b>.</li><li>Cole aqui e toque em <b>🛠 Preparar</b>. O app cria as tabelas fixas e o login. Esse endereço <b>não fica guardado</b> em lugar nenhum.</li><li>Depois toque em <b>✨ Criar conta</b> (a 1ª conta é a dona do banco).</li></ol>' +
+        '<ol class="ent-passos"><li>No <b>neon.tech</b>, abra <b>qualquer projeto seu</b> (o app está usando o <b>' + E(window.CONTA_NEON.host.split('.')[0]) + '</b>; se colar o de outro projeto, ele passa a usar esse — bom quando um estoura o limite) → <b>Connect</b> → toque no 👁 e copie o endereço que começa com <b>postgresql://</b>.</li><li>Cole aqui e toque em <b>🛠 Preparar</b>. O app cria as tabelas fixas e o login. Esse endereço <b>não fica guardado</b> em lugar nenhum.</li><li>Depois toque em <b>✨ Criar conta</b> (a 1ª conta é a dona do banco).</li></ol>' +
         '<label class="ent-rot" for="ent-dono">Endereço do dono (postgresql://…)</label><input id="ent-dono" type="password" autocomplete="off" placeholder="postgresql://neondb_owner:…">' +
         '<button type="button" class="bt ent-bt" data-e="preparar">🛠 Preparar o banco</button></details>' : '') +
       (comConta() || J.nuvem.temEmb() ? '' : '<details class="ent-cfg"' + (J.nuvem.config().url ? '' : ' open') + '><summary>⚙ 1ª vez: ligar o seu Supabase (só uma vez por aparelho)</summary>' +

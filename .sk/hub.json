@@ -1,7 +1,14 @@
 {
-  "titulo": "sk-juridico-html-pc (27)",
+  "titulo": "sk-juridico-html-pc (1) (1)",
   "arquivo": "index.html",
   "itens": [
+    {
+      "path": "app/ferramentas/ai-studio/ferramentas/banco-neon.html",
+      "nome": "Banco de Dados (Neon)",
+      "desc": "",
+      "on": false,
+      "icone": ""
+    },
     {
       "path": "app/ferramentas/ai-studio/ferramentas/chat-rapido.html",
       "nome": "Chat IA Pro — Saulo",
@@ -10,8 +17,22 @@
       "icone": ""
     },
     {
+      "path": "app/ferramentas/ai-studio/ferramentas/desmontador-backup.html",
+      "nome": "Restaurador Universal",
+      "desc": "",
+      "on": false,
+      "icone": ""
+    },
+    {
       "path": "app/ferramentas/ai-studio/ferramentas/dividir-juntar.html",
       "nome": "Mesa: Divisor-22.html + Juntador-2.html",
+      "desc": "",
+      "on": false,
+      "icone": ""
+    },
+    {
+      "path": "app/ferramentas/ai-studio/ferramentas/gerenciador-chaves.html",
+      "nome": "Gerenciador de Chaves",
       "desc": "",
       "on": false,
       "icone": ""
@@ -36,6 +57,13 @@
       "desc": "",
       "on": false,
       "icone": ""
+    },
+    {
+      "path": "app/ferramentas/ai-studio/ferramentas/navegador-sk/index.html",
+      "nome": "Navegador SK",
+      "desc": "",
+      "on": false,
+      "icone": "app/ferramentas/ai-studio/ferramentas/navegador-sk/icones/icone.svg"
     },
     {
       "path": "app/ferramentas/ai-studio/index.html",
@@ -129,8 +157,22 @@
       "icone": "app/ferramentas/estudio-historias/icones/icone.svg"
     },
     {
+      "path": "app/ferramentas/extrator-regras.html",
+      "nome": "Extrator de Regras",
+      "desc": "",
+      "on": false,
+      "icone": ""
+    },
+    {
       "path": "app/ferramentas/extrator.html",
       "nome": "Extrator de Sites",
+      "desc": "",
+      "on": false,
+      "icone": ""
+    },
+    {
+      "path": "app/ferramentas/gerenciador-chaves.html",
+      "nome": "Gerenciador de Chaves",
       "desc": "",
       "on": false,
       "icone": ""
@@ -171,6 +213,13 @@
       "icone": ""
     },
     {
+      "path": "app/ferramentas/meu-chat/ferramentas/banco-neon.html",
+      "nome": "Banco de Dados (Neon)",
+      "desc": "",
+      "on": false,
+      "icone": ""
+    },
+    {
       "path": "app/ferramentas/meu-chat/ferramentas/caca-sql.html",
       "nome": "🔍 Caça Esquema SQL",
       "desc": "",
@@ -206,6 +255,13 @@
       "icone": ""
     },
     {
+      "path": "app/ferramentas/meu-chat/ferramentas/desmontador-backup.html",
+      "nome": "Restaurador Universal",
+      "desc": "",
+      "on": false,
+      "icone": ""
+    },
+    {
       "path": "app/ferramentas/meu-chat/ferramentas/detector-api.html",
       "nome": "Detector e Corretor de API",
       "desc": "",
@@ -215,6 +271,13 @@
     {
       "path": "app/ferramentas/meu-chat/ferramentas/divisor-html.html",
       "nome": "Divisor de HTML",
+      "desc": "",
+      "on": false,
+      "icone": ""
+    },
+    {
+      "path": "app/ferramentas/meu-chat/ferramentas/gerenciador-chaves.html",
+      "nome": "Gerenciador de Chaves",
       "desc": "",
       "on": false,
       "icone": ""
@@ -253,6 +316,13 @@
       "desc": "",
       "on": false,
       "icone": ""
+    },
+    {
+      "path": "app/ferramentas/meu-chat/ferramentas/navegador-sk/index.html",
+      "nome": "Navegador SK",
+      "desc": "",
+      "on": false,
+      "icone": "app/ferramentas/meu-chat/ferramentas/navegador-sk/icones/icone.svg"
     },
     {
       "path": "app/ferramentas/meu-chat/ferramentas/procurar-substituir.html",
@@ -350,7 +420,7 @@
       "nome": "SK Jurídico HTML",
       "desc": "",
       "on": true,
-      "icone": "app/icons/icon.svg"
+      "icone": "app/icons/icon-192.png"
     },
     {
       "path": "electron/navegador.html",
@@ -362,6 +432,6 @@
   ],
   "sub": "",
   "logo": "",
-  "tema": "dourado",
+  "tema": "escuro",
   "links": []
 }

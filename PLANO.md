@@ -1,22 +1,22 @@
-# 📋 Plano do projeto: sk-juridico-html-pc (27)
+# 📋 Plano do projeto: sk-juridico-html-pc (1) (1)
 
-_Gerado em 27/11/2026, 15:36:52 — sem IA, lendo os arquivos._
+_Gerado em 30/11/2026, 13:16:56 — sem IA, lendo os arquivos._
 
 ## 📊 Visão geral
 | Item | Valor |
 |---|---|
-| Arquivos | 251 |
-| Linhas | 47.909 |
-| Telas/páginas | 51 |
+| Arquivos | 289 |
+| Linhas | 52.989 |
+| Telas/páginas | 61 |
 | Rotas do backend | 0 |
 | Chamadas do app | 6 |
 | Tabelas do banco | 0 |
 | Variáveis de ambiente | 10 |
 
-**Linguagens:** JavaScript (140), HTML (51), Markdown (15), Imagem (9), Outros (7), JSON (6), Batch (Windows) (6), CSS (5), Shell (5), Python (4), Imagem SVG (2), YAML (1)
+**Linguagens:** JavaScript (159), HTML (61), Markdown (17), Imagem (9), JSON (8), Outros (7), CSS (7), Batch (Windows) (6), Python (5), Shell (5), Imagem SVG (4), YAML (1)
 
 ## 💡 O que fazer (em ordem)
-1. 🧹 Tirar a Replit de 36 arquivo(s) (🏗️ Preparar → Fazer tudo)
+1. 🧹 Tirar a Replit de 38 arquivo(s) (🏗️ Preparar → Fazer tudo)
 2. 🔌 O app chama 1 endereço(s) que o backend deste projeto NÃO tem — veja "O que falta no backend"
 3. 🔐 Criar um .env.example com: BASE_PATH, DADOS_EM, DATAJUD_KEY, GITHUB_STEP_SUMMARY, LOCALAPPDATA, PONTE_BASE, PONTE_CODIGO, PONTE_PORTA, PORT, TESTE_SAIR (os valores você coloca no servidor, nunca no código)
 
@@ -37,11 +37,15 @@ _Gerado em 27/11/2026, 15:36:52 — sem IA, lendo os arquivos._
 ## 📱 Telas e páginas
 | Endereço | Arquivo |
 |---|---|
+| `app/ferramentas/ai-studio/ferramentas/banco-neon.html` | app/ferramentas/ai-studio/ferramentas/banco-neon.html |
 | `app/ferramentas/ai-studio/ferramentas/chat-rapido.html` | app/ferramentas/ai-studio/ferramentas/chat-rapido.html |
+| `app/ferramentas/ai-studio/ferramentas/desmontador-backup.html` | app/ferramentas/ai-studio/ferramentas/desmontador-backup.html |
 | `app/ferramentas/ai-studio/ferramentas/dividir-juntar.html` | app/ferramentas/ai-studio/ferramentas/dividir-juntar.html |
+| `app/ferramentas/ai-studio/ferramentas/gerenciador-chaves.html` | app/ferramentas/ai-studio/ferramentas/gerenciador-chaves.html |
 | `app/ferramentas/ai-studio/ferramentas/imagem.html` | app/ferramentas/ai-studio/ferramentas/imagem.html |
 | `app/ferramentas/ai-studio/ferramentas/leitor-backup.html` | app/ferramentas/ai-studio/ferramentas/leitor-backup.html |
 | `app/ferramentas/ai-studio/ferramentas/markdown.html` | app/ferramentas/ai-studio/ferramentas/markdown.html |
+| `app/ferramentas/ai-studio/ferramentas/navegador-sk/index.html` | app/ferramentas/ai-studio/ferramentas/navegador-sk/index.html |
 | `app/ferramentas/ai-studio/index.html` | app/ferramentas/ai-studio/index.html |
 | `app/ferramentas/banco-neon.html` | app/ferramentas/banco-neon.html |
 | `app/ferramentas/cacabug/index.html` | app/ferramentas/cacabug/index.html |
@@ -55,24 +59,30 @@ _Gerado em 27/11/2026, 15:36:52 — sem IA, lendo os arquivos._
 | `app/ferramentas/desmontador-backup.html` | app/ferramentas/desmontador-backup.html |
 | `app/ferramentas/desmontador-codigo.html` | app/ferramentas/desmontador-codigo.html |
 | `app/ferramentas/estudio-historias/index.html` | app/ferramentas/estudio-historias/index.html |
+| `app/ferramentas/extrator-regras.html` | app/ferramentas/extrator-regras.html |
 | `app/ferramentas/extrator.html` | app/ferramentas/extrator.html |
+| `app/ferramentas/gerenciador-chaves.html` | app/ferramentas/gerenciador-chaves.html |
 | `app/ferramentas/juntador.html` | app/ferramentas/juntador.html |
 | `app/ferramentas/laboratorio.html` | app/ferramentas/laboratorio.html |
 | `app/ferramentas/limpador.html` | app/ferramentas/limpador.html |
 | `app/ferramentas/meu-chat/ferramentas/analisador-v2.html` | app/ferramentas/meu-chat/ferramentas/analisador-v2.html |
 | `app/ferramentas/meu-chat/ferramentas/analisador.html` | app/ferramentas/meu-chat/ferramentas/analisador.html |
+| `app/ferramentas/meu-chat/ferramentas/banco-neon.html` | app/ferramentas/meu-chat/ferramentas/banco-neon.html |
 | `app/ferramentas/meu-chat/ferramentas/caca-sql.html` | app/ferramentas/meu-chat/ferramentas/caca-sql.html |
 | `app/ferramentas/meu-chat/ferramentas/cofre-config.html` | app/ferramentas/meu-chat/ferramentas/cofre-config.html |
 | `app/ferramentas/meu-chat/ferramentas/colecionador-codigo.html` | app/ferramentas/meu-chat/ferramentas/colecionador-codigo.html |
 | `app/ferramentas/meu-chat/ferramentas/comandos-termux.html` | app/ferramentas/meu-chat/ferramentas/comandos-termux.html |
 | `app/ferramentas/meu-chat/ferramentas/conversor-imagem.html` | app/ferramentas/meu-chat/ferramentas/conversor-imagem.html |
+| `app/ferramentas/meu-chat/ferramentas/desmontador-backup.html` | app/ferramentas/meu-chat/ferramentas/desmontador-backup.html |
 | `app/ferramentas/meu-chat/ferramentas/detector-api.html` | app/ferramentas/meu-chat/ferramentas/detector-api.html |
 | `app/ferramentas/meu-chat/ferramentas/divisor-html.html` | app/ferramentas/meu-chat/ferramentas/divisor-html.html |
+| `app/ferramentas/meu-chat/ferramentas/gerenciador-chaves.html` | app/ferramentas/meu-chat/ferramentas/gerenciador-chaves.html |
 | `app/ferramentas/meu-chat/ferramentas/juntador.html` | app/ferramentas/meu-chat/ferramentas/juntador.html |
 | `app/ferramentas/meu-chat/ferramentas/leitor-universal.html` | app/ferramentas/meu-chat/ferramentas/leitor-universal.html |
 | `app/ferramentas/meu-chat/ferramentas/monica-guia.html` | app/ferramentas/meu-chat/ferramentas/monica-guia.html |
 | `app/ferramentas/meu-chat/ferramentas/monica-passo.html` | app/ferramentas/meu-chat/ferramentas/monica-passo.html |
 | `app/ferramentas/meu-chat/ferramentas/montador-modulos.html` | app/ferramentas/meu-chat/ferramentas/montador-modulos.html |
+| `app/ferramentas/meu-chat/ferramentas/navegador-sk/index.html` | app/ferramentas/meu-chat/ferramentas/navegador-sk/index.html |
 | `app/ferramentas/meu-chat/ferramentas/procurar-substituir.html` | app/ferramentas/meu-chat/ferramentas/procurar-substituir.html |
 | `app/ferramentas/meu-chat/index.html` | app/ferramentas/meu-chat/index.html |
 | `app/ferramentas/montador-simples.html` | app/ferramentas/montador-simples.html |
@@ -227,10 +237,12 @@ _Só os nomes. Os valores (chaves, senhas) nunca vão no código nem no GitHub._
 - app/ferramentas/cacabug/js/lib/plano-core.js
 - app/ferramentas/meu-chat/js/11-online.js
 - app/ferramentas/meu-chat/js/12-nuvem.js
+- app/ferramentas/meu-chat/js/13-aovivo.js
 - app/ferramentas/meu-chat/js/14-entrada.js
 - app/ferramentas/meu-chat/js/33-contextos.js
 - app/ferramentas/meu-chat/js/38-codigos.js
 - app/ferramentas/meu-chat/js/45-mesa.js
+- app/ferramentas/meu-chat/js/lib/ferramentas-lista.js
 - app/ferramentas/meu-chat/js/lib/guia-maikon.js
 - app/ferramentas/meu-chat/js/lib/guia-versoes.js
 - app/ferramentas/meu-chat/js/lib/playground-replit.js
@@ -268,8 +280,28 @@ _Só os nomes. Os valores (chaves, senhas) nunca vão no código nem no GitHub._
 │  ├─ 📁 ferramentas/
 │  │  ├─ 📁 ai-studio/
 │  │  │  ├─ 📁 ferramentas/
+│  │  │  │  ├─ 📁 navegador-sk/
+│  │  │  │  │  ├─ 📁 css/
+│  │  │  │  │  │  └─ estilo.css
+│  │  │  │  │  ├─ 📁 icones/
+│  │  │  │  │  │  └─ icone.svg
+│  │  │  │  │  ├─ 📁 js/
+│  │  │  │  │  │  ├─ 00-base.js
+│  │  │  │  │  │  ├─ 10-busca.js
+│  │  │  │  │  │  ├─ 20-traducao.js
+│  │  │  │  │  │  ├─ 30-leitura.js
+│  │  │  │  │  │  ├─ 40-pagina.js
+│  │  │  │  │  │  ├─ 50-guardar.js
+│  │  │  │  │  │  └─ 90-inicio.js
+│  │  │  │  │  ├─ index.html
+│  │  │  │  │  ├─ LEIA-ME.md
+│  │  │  │  │  ├─ manifest.json
+│  │  │  │  │  └─ sw.js
+│  │  │  │  ├─ banco-neon.html
 │  │  │  │  ├─ chat-rapido.html
+│  │  │  │  ├─ desmontador-backup.html
 │  │  │  │  ├─ dividir-juntar.html
+│  │  │  │  ├─ gerenciador-chaves.html
 │  │  │  │  ├─ imagem.html
 │  │  │  │  ├─ leitor-backup.html
 │  │  │  │  └─ markdown.html
@@ -373,15 +405,35 @@ _Só os nomes. Os valores (chaves, senhas) nunca vão no código nem no GitHub._
 │  │  │  │  ├─ minisk.md
 │  │  │  │  └─ sk-juridico-html.md
 │  │  │  ├─ 📁 ferramentas/
+│  │  │  │  ├─ 📁 navegador-sk/
+│  │  │  │  │  ├─ 📁 css/
+│  │  │  │  │  │  └─ estilo.css
+│  │  │  │  │  ├─ 📁 icones/
+│  │  │  │  │  │  └─ icone.svg
+│  │  │  │  │  ├─ 📁 js/
+│  │  │  │  │  │  ├─ 00-base.js
+│  │  │  │  │  │  ├─ 10-busca.js
+│  │  │  │  │  │  ├─ 20-traducao.js
+│  │  │  │  │  │  ├─ 30-leitura.js
+│  │  │  │  │  │  ├─ 40-pagina.js
+│  │  │  │  │  │  ├─ 50-guardar.js
+│  │  │  │  │  │  └─ 90-inicio.js
+│  │  │  │  │  ├─ index.html
+│  │  │  │  │  ├─ LEIA-ME.md
+│  │  │  │  │  ├─ manifest.json
+│  │  │  │  │  └─ sw.js
 │  │  │  │  ├─ analisador-v2.html
 │  │  │  │  ├─ analisador.html
+│  │  │  │  ├─ banco-neon.html
 │  │  │  │  ├─ caca-sql.html
 │  │  │  │  ├─ cofre-config.html
 │  │  │  │  ├─ colecionador-codigo.html
 │  │  │  │  ├─ comandos-termux.html
 │  │  │  │  ├─ conversor-imagem.html
+│  │  │  │  ├─ desmontador-backup.html
 │  │  │  │  ├─ detector-api.html
 │  │  │  │  ├─ divisor-html.html
+│  │  │  │  ├─ gerenciador-chaves.html
 │  │  │  │  ├─ juntador.html
 │  │  │  │  ├─ leitor-universal.html
 │  │  │  │  ├─ monica-guia.html
@@ -400,12 +452,15 @@ _Só os nomes. Os valores (chaves, senhas) nunca vão no código nem no GitHub._
 │  │  │  │  │  ├─ jszip.min.js
 │  │  │  │  │  ├─ nuvem-neon.js
 │  │  │  │  │  ├─ playground-replit.js
-│  │  │  │  │  └─ reconhecer.js
+│  │  │  │  │  ├─ reconhecer.js
+│  │  │  │  │  └─ segredos.js
 │  │  │  │  ├─ 00-base.js
 │  │  │  │  ├─ 10-banco.js
 │  │  │  │  ├─ 11-online.js
 │  │  │  │  ├─ 12-nuvem.js
+│  │  │  │  ├─ 13-aovivo.js
 │  │  │  │  ├─ 14-entrada.js
+│  │  │  │  ├─ 16-ver-nuvem.js
 │  │  │  │  ├─ 20-provedores.js
 │  │  │  │  ├─ 30-memoria.js
 │  │  │  │  ├─ 33-contextos.js
@@ -437,7 +492,8 @@ _Só os nomes. Os valores (chaves, senhas) nunca vão no código nem no GitHub._
 │  │  │  ├─ LEIA-ME.txt
 │  │  │  ├─ manifest.json
 │  │  │  ├─ README.md
-│  │  │  └─ sw.js
+│  │  │  ├─ sw.js
+│  │  │  └─ voz-francisco.py
 │  │  ├─ 📁 navegador-sk/
 │  │  │  ├─ 📁 css/
 │  │  │  │  └─ estilo.css
@@ -465,7 +521,9 @@ _Só os nomes. Os valores (chaves, senhas) nunca vão no código nem no GitHub._
 │  │  ├─ datajud.html
 │  │  ├─ desmontador-backup.html
 │  │  ├─ desmontador-codigo.html
+│  │  ├─ extrator-regras.html
 │  │  ├─ extrator.html
+│  │  ├─ gerenciador-chaves.html
 │  │  ├─ juntador.html
 │  │  ├─ laboratorio.html
 │  │  ├─ limpador.html

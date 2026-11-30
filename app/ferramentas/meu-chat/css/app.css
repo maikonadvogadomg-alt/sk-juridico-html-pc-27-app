@@ -1,3 +1,6 @@
+/* 23/11: SEM "ESTICAR IGUAL CHICLETE" — o Android estica a tela quando passa da ponta (e às vezes trava esticado). Isto desliga em tudo. */
+html, body, * { overscroll-behavior: none; }
+
 :root { --bg:#0f172a; --bg2:#16213a; --bg3:#1e2a47; --tx:#e6edf8; --mu:#9fb0cc; --li:#2b3a5c; --pri:#3b82f6; --ok:#34d399; --er:#f87171; --eu:#1d4ed8; }
 @media (prefers-color-scheme: light) { :root:not([data-tema="escuro"]) { --bg:#f6f7fb; --bg2:#ffffff; --bg3:#eef2f9; --tx:#1d2433; --mu:#5b6478; --li:#dde2ec; --pri:#2563eb; --ok:#0f7a52; --er:#b42318; --eu:#2563eb; } }
 /* 15/11: "Claro" escolhido na mão funciona em QUALQUER lugar (no APK/PWA o celular não avisa o tema, e antes só o "Automático" clareava) */
@@ -178,3 +181,19 @@ body.mesa-cheia #mesa { display:flex; flex-direction:column; position:fixed; ins
 body.mesa-cheia .mesa-abas { overflow-x:auto; }
 #mesa-ferr-q { flex:1; width:100%; border:1px solid var(--li); border-radius:10px; background:#fff; min-height:300px; }
 [data-sec="ferr"] .mesa-lista { max-height:none; }
+
+/* 23/11: PREENCHER A TELA — no PC o app ocupava só uma faixa de 900px no meio (sobrava os lados).
+   Agora as barras de cima e de baixo vão de ponta a ponta; o texto das mensagens fica numa coluna confortável. */
+#app { max-width:none; width:100%; }
+#conversa > * { max-width:1000px; margin-left:auto; margin-right:auto; }
+#barra .linha-op, #barra .linha-in, #anexos { max-width:1000px; margin-left:auto; margin-right:auto; }
+/* as opções (Guia, Internet, Falar…) numa linha só que desliza para o lado, em vez de comer 3 linhas da tela */
+.linha-op { flex-wrap:nowrap; overflow-x:auto; white-space:nowrap; scrollbar-width:none; }
+.linha-op::-webkit-scrollbar { display:none; }
+.linha-op .op { flex-shrink:0; }
+/* no celular estreito: botões um pouco menores para a caixa de escrever ficar larga */
+@media (max-width:480px) {
+  .linha-in { gap:2px; }
+  .linha-in .ic:not(.grande) { width:34px; height:40px; font-size:1.1rem; }
+  .linha-in .ic.grande { width:44px; height:44px; }
+}

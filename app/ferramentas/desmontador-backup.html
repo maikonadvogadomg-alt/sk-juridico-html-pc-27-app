@@ -557,10 +557,10 @@ R.peca({
         ? '<p><span class="er">❌</span> <b>' + E(r.nome) + '</b>: ' + E(r.erro) + '</p>'
         : '<div class="res"><p><span class="ok">✅</span> <b>' + E(r.nome) + '</b><br><span class="mut">' + r.peca.icone + ' Peça: ' + E(r.peca.nome) + '</span><br>' + E(r.formato || '') + ' → <b>' + r.n + '</b> arquivo(s)</p>' +
           (contaMC(r.pacote) + contaJur(r.pacote) ? '<button data-rest="' + i + '">♻️ ' + (pai ? 'Restaurar no ' + E(pai.nome) : 'Arquivo para restaurar no app') + '</button>' : '') + '</div>').join('') +
-      (arquivos.length ? '<div class="linha"><button class="p" id="b-zip">⬇ Baixar tudo (.zip com as pastas)</button></div><p class="mut">Toque no nome de um item para <b>ver ao vivo</b> (o HTML roda ali mesmo).</p>' : '') + '</div>' +
+      (arquivos.length ? '<div class="linha"><button class="p" id="b-zip">⬇ Baixar tudo (.zip com as pastas)</button><button class="p" id="b-ia">🤖 Mandar tudo para a IA (conversa)</button></div><p class="mut">Toque no nome de um item para <b>ver ao vivo</b> (o HTML roda ali mesmo).</p>' : '') + '</div>' +
       (arquivos.length ? '<div class="cartao">' + Object.entries(grupos).map(([p, ids]) => '<details class="grupo"' + (Object.keys(grupos).length < 5 ? ' open' : '') + '><summary>📁 ' + E(p) + ' (' + ids.length + ')</summary>' +
-        ids.slice(0, 600).map((i) => '<div class="arq"><button class="nome" data-ver="' + i + '">👁 ' + E(arquivos[i].caminho.split('/').pop()) + '</button><button data-bx="' + i + '" aria-label="Baixar">⬇</button></div><div class="ver" id="ver-' + i + '"></div>').join('') +
-        (ids.length > 600 ? '<p class="mut">… e mais ' + (ids.length - 600) + ' (vêm no .zip)</p>' : '') + '</details>').join('') + '</div>' : '');
+        ids.map((i) => '<div class="arq"><button class="nome" data-ver="' + i + '">👁 ' + E(arquivos[i].caminho.split('/').pop()) + '</button><button data-bx="' + i + '" aria-label="Baixar">⬇</button></div><div class="ver" id="ver-' + i + '"></div>').join('') +
+        '</details>').join('') + '</div>' : '');
   }
   function ver(i) {
     const box = $('#ver-' + i); if (!box) return;
@@ -576,7 +576,7 @@ R.peca({
     if (/^html?$/i.test(ext)) {
       box.innerHTML = '<div class="linha"><span class="mut">▶ Rodando ao vivo · ' + kb + ' KB</span><button data-cp="' + i + '">📋 Copiar o código</button><button data-tela="' + i + '">⛶ Tela cheia</button></div><iframe sandbox="allow-scripts allow-forms allow-modals allow-popups" class="viva"></iframe>';
       box.querySelector('iframe').srcdoc = a.conteudo;
-    } else box.innerHTML = '<div class="linha"><span class="mut">' + kb + ' KB</span><button data-cp="' + i + '">📋 Copiar</button></div><pre>' + E(a.conteudo.slice(0, 150000)) + (a.conteudo.length > 150000 ? '\n… (o resto vem no arquivo)' : '') + '</pre>';
+    } else box.innerHTML = '<div class="linha"><span class="mut">' + kb + ' KB</span><button data-cp="' + i + '">📋 Copiar</button></div><pre>' + E(a.conteudo) + '</pre>';
   }
   function telaCheia(i) {
     const w = document.createElement('div'); w.className = 'cheia';
@@ -607,6 +607,8 @@ R.peca({
   $('#saida').addEventListener('click', (e) => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.id === 'b-zip') return zipTudo();
+    if (b.id === 'b-ia') { const tx = arquivos.filter((a) => typeof a.conteudo === 'string').map((a) => '===== ' + a.caminho + ' =====\n' + a.conteudo).join('\n\n'); return mandarIA('Backup (' + arquivos.length + ' arquivos)', tx); }
+    if (b.dataset.ia != null) { const a = arquivos[+b.dataset.ia]; return mandarIA(a.caminho.split('/').pop(), typeof a.conteudo === 'string' ? a.conteudo : '(arquivo ' + a.caminho + ' não é texto)'); }
     if (b.dataset.ver != null) return ver(+b.dataset.ver);
     if (b.dataset.rest != null) return restaurar(+b.dataset.rest);
     if (b.dataset.cp != null) return copiar(arquivos[+b.dataset.cp].conteudo);
@@ -614,6 +616,14 @@ R.peca({
     if (b.dataset.bx != null) { const a = arquivos[+b.dataset.bx]; return baixar(a.caminho.split('/').pop(), a.conteudo, /\.html?$/.test(a.caminho) ? 'text/html' : /\.(md|txt|py|tsx?|jsx?|css|csv|sql|sh|json)$/.test(a.caminho) ? 'text/plain;charset=utf-8' : undefined); }
   });
   $('#pecas').innerHTML = R.pecas.map((p) => '<li>' + p.icone + ' ' + E(p.nome) + '</li>').join('');
+  // 🤖 27/11: manda para a conversa do app onde a ferramenta está aberta (SK Jurídico ou Meu Chat), SEM LIMITE de tamanho
+  function mandarIA(nome, texto) {
+    let P = null; try { P = window.parent !== window ? window.parent : null; } catch (e) {}
+    try { if (P && P.PC_EXTRAS && P.PC_EXTRAS.mandarParaChat) { P.PC_EXTRAS.mandarParaChat(texto); return true; } } catch (e) {}
+    try { if (P && P.J && P.J.conversa) { P.J.conversa.comContexto(nome, texto); P.J.abrirAba('conversa'); return; } } catch (e) {}
+    try { if (P && P.MC && P.MC.contextos) { P.MC.contextos.novo('📎 ' + nome, texto); try { P.MC.contextos.pintar(); } catch (e) {} try { P.document.body.classList.remove('mesa-cheia'); } catch (e) {} P.MC.aviso && P.MC.aviso('📎 "' + nome + '" foi para os 📌 Contextos (vai junto na próxima pergunta).', 'ok'); return; } } catch (e) {}
+    copiar(texto); alert('Aberto fora do app: copiei o texto. Cole na conversa da IA.');
+  }
   window.__receber = (texto, nome) => processar([new File([texto], nome || 'backup.json')]);
   window.__teste = { processar, get arquivos() { return arquivos; }, get resultados() { return resultados; } };
 })();

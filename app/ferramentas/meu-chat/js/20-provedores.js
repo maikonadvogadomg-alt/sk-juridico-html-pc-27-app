@@ -12,6 +12,7 @@
     openai: { nome: 'OpenAI (ChatGPT)', base: 'https://api.openai.com/v1', tipo: 'openai', site: 'https://platform.openai.com/api-keys', padrao: 'gpt-4o-mini', foto: true },
     ollama: { nome: '🦙 Ollama (no aparelho)', base: 'http://127.0.0.1:11434/v1', tipo: 'openai', site: 'https://ollama.com/download', padrao: 'llama3.2', foto: true, semChave: true },
     perplexity: { nome: 'Perplexity', base: 'https://api.perplexity.ai', tipo: 'openai', site: 'https://www.perplexity.ai/account/api/keys', padrao: 'sonar-pro', busca: true, fixos: ['sonar-pro', 'sonar', 'sonar-reasoning-pro', 'sonar-deep-research'] },
+    monica: { nome: 'Monica (chave de API)', base: 'https://openapi.monica.im/v1', tipo: 'openai', site: 'https://platform.monica.im', padrao: 'gpt-4o', foto: true }, // 23/11
     claude: { nome: 'Claude (Anthropic)', base: 'https://api.anthropic.com/v1', tipo: 'anthropic', site: 'https://console.anthropic.com/settings/keys', padrao: 'claude-sonnet-5-5', foto: true, busca: true },
   };
   // descobre o provedor pela cara da chave
@@ -71,7 +72,8 @@
       if (!r.ok) throw new Error(erroLegivel(r.status, j));
       return (j.data || []).map((m) => m.id);
     }
-    const r = await fetch(d.base + '/models', { headers: { Authorization: 'Bearer ' + chave } }); const j = await r.json().catch(() => ({}));
+    if (prov === 'monica') return modelosMonica(chave);
+    const r = await buscarIA(d.base + '/models', { headers: { Authorization: 'Bearer ' + chave } }); const j = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(erroLegivel(r.status, j));
     let l = (j.data || []).map((m) => m.id).filter((n) => !/whisper|tts|embed|guard|dall-e|moderation|audio|transcribe|image/.test(n));
     // 17/11: o OpenRouter só com os GRÁTIS (o "openrouter/auto" gasta crédito e dava "acabou o crédito"), os melhores primeiro
@@ -96,8 +98,30 @@
     if (prov === 'groq') return cache.includes('llama-3.3-70b-versatile') ? 'llama-3.3-70b-versatile' : (cache[0] || P.groq.padrao);
     return cache[0] || P[prov].padrao;
   }
+  // 🟣 23/11 MONICA: a chave começa com "sk-" igual à da OpenAI. Lista os modelos da sua chave;
+  // se a Monica não tiver a lista, faz uma pergunta pequenininha com o gpt-4o para conferir que a chave funciona.
+  async function modelosMonica(chave) {
+    const b = P.monica.base;
+    try {
+      const r = await buscarIA(b + '/models', { headers: { Authorization: 'Bearer ' + chave } }); const j = await r.json().catch(() => ({}));
+      if (r.ok) { const l = (j.data || j.models || []).map((m) => m.id || m.name).filter(Boolean).filter((n) => !/whisper|tts|embed|dall-e|image|flux|ideogram|playground|upscale|remove/i.test(n)); if (l.length) return l.sort(); }
+      else if (r.status === 401 || r.status === 403) throw new Error(erroLegivel(r.status, j));
+    } catch (e) { if (/^CHAVE/.test(e.message)) throw e; }
+    const r = await buscarIA(b + '/chat/completions', { method: 'POST', headers: { Authorization: 'Bearer ' + chave, 'content-type': 'application/json' }, body: JSON.stringify({ model: 'gpt-4o', max_tokens: 5, messages: [{ role: 'user', content: 'oi' }] }) });
+    const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(erroLegivel(r.status, j));
+    return ['gpt-4o'];
+  }
   async function testarChave(item) {
-    const l = await listarModelos(item.provedor, item.chave);
+    let l;
+    try { l = await listarModelos(item.provedor, item.chave); }
+    catch (e) {
+      // chave "sk-…" que a OpenAI recusou: pode ser da Monica → testa lá e, se funcionar, troca sozinho
+      if (item.provedor !== 'openai' || !/^sk-/.test(item.chave || '') || !/^CHAVE/.test(e.message)) throw e;
+      l = await modelosMonica(item.chave);
+      item.provedor = 'monica'; if (/OpenAI/.test(item.apelido || '')) item.apelido = 'Monica';
+      const todas = (await MC.banco.kv('chaves', [])) || []; const x = todas.find((c) => c.id === item.id); if (x) { x.provedor = 'monica'; x.apelido = item.apelido; await salvarChaves(todas); }
+      MC.aviso('🟣 Essa chave é da Monica — já troquei sozinho.', 'ok');
+    }
     MC.pref.set('modelos:' + item.provedor, l);
     return l;
   }
@@ -112,6 +136,21 @@
     if (status === 404 || /not found|does not exist|is not supported/i.test(t)) return 'MODELO: esse modelo não existe mais ou não aceita isso (' + t.slice(0, 160) + ')';
     return 'Erro ' + status + ': ' + t.slice(0, 200);
   }
+  // 🔀 27/11: se o navegador bloquear (CORS), tenta: 1) a ponte do programa do PC, 2) o proxy grátis (só se você ligou em ⚙️, sabendo do risco)
+  async function buscarIA(url, op) {
+    try { return await fetch(url, op); }
+    catch (e) {
+      if (/generativelanguage|127\.0\.0\.1|localhost/.test(url)) throw e;
+      if (location.hostname === '127.0.0.1') {
+        try { const r = await fetch('/proxy/ia', Object.assign({}, op, { headers: Object.assign({}, (op && op.headers) || {}, { 'x-destino': url }) })); if (r.status !== 404) return r; } catch (e2) {}
+      }
+      if (MC.pref.get('proxyGratis', false)) {
+        try { return await fetch('https://corsproxy.io/?' + encodeURIComponent(url), op); } catch (e3) {}
+      }
+      throw e;
+    }
+  }
+  MC.ia = MC.ia || {}; MC.buscarIA = buscarIA;
   const corsAviso = (prov, e) => (/Failed to fetch|NetworkError|Load failed/i.test(e.message || '') && prov === 'perplexity') ? new Error('BLOQUEIO: o navegador não deixou falar direto com o Perplexity daqui (' + e.message + '). Tente pelo app instalado/publicado ou pelo computador.') : e;
   const ehLimite = (e) => /^(LIMITE|CHAVE|SERVIDOR|MODELO)/.test(e.message || '') || /Failed to fetch|NetworkError|Load failed/i.test(e.message || '');
   const cabAnthropic = (chave) => ({ 'x-api-key': chave, 'anthropic-version': '2023-06-01', 'anthropic-dangerous-direct-browser-access': 'true', 'content-type': 'application/json' });
@@ -190,7 +229,7 @@
     }
     const cab = { Authorization: 'Bearer ' + chave, 'content-type': 'application/json' };
     if (prov === 'openrouter') { cab['HTTP-Referer'] = location.origin.startsWith('http') ? location.origin : 'https://meuchat.local'; cab['X-Title'] = 'Meu Chat'; }
-    let r; try { r = await fetch(d.base + '/chat/completions', { method: 'POST', headers: cab, body: JSON.stringify(corpo), signal: op.sinal }); } catch (e) { throw corsAviso(prov, e); }
+    let r; try { r = await buscarIA(d.base + '/chat/completions', { method: 'POST', headers: cab, body: JSON.stringify(corpo), signal: op.sinal }); } catch (e) { throw corsAviso(prov, e); }
     if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(erroLegivel(r.status, j)); }
     let cit = null;
     await lerSSE(r, (j) => {

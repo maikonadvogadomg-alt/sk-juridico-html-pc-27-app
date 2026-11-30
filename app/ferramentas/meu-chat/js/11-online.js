@@ -97,7 +97,59 @@
   async function ocupa() {
     try { const e = await navigator.storage.estimate(); return (e.usage / 1048576).toFixed(1) + ' MB'; } catch (e) { return '?'; }
   }
+  // 🧪 20/11: os CÓDIGOS do playground também ficam SÓ na nuvem (antes ficava uma cópia de todos no aparelho).
+  // Ficam na memória do app enquanto ele está aberto (não no armazenamento do celular).
+  const kv0 = L.kv.bind(L), kvSet0 = L.kvSet.bind(L);
+  let cods = null, codsHora = 0;
+  async function codsDaNuvem(forcar) {
+    if (cods && !forcar && Date.now() - codsHora < 10 * 60 * 1000) return cods;
+    const l = await MC.nuvem.rest('GET', T + '?select=id,dados&tipo=eq.codigo&apagado=eq.false&limit=5000');
+    const m = {}; (l || []).forEach((r) => { if (r.dados) m[r.id] = r.dados; });
+    cods = m; codsHora = Date.now(); return cods;
+  }
+  L.kv = async function (k, d) {
+    if (k !== 'codigos' || !ligado()) return kv0(k, d);
+    try { return Object.assign({}, await codsDaNuvem()); } catch (e) { return kv0(k, d); }
+  };
+  L.kvSet = async function (k, v) {
+    if (k !== 'codigos' || !ligado()) return kvSet0(k, v);
+    try {
+      const antes = await codsDaNuvem(); const novo = v || {}; const linhas = []; const ag = Date.now();
+      for (const [id, c] of Object.entries(novo)) if (!antes[id] || JSON.stringify(antes[id]) !== JSON.stringify(c)) linhas.push({ tipo: 'codigo', id, dados: c, apagado: false, atualizado: ag });
+      for (const id of Object.keys(antes)) if (!novo[id]) linhas.push({ tipo: 'codigo', id, dados: null, apagado: true, atualizado: ag });
+      for (let i = 0; i < linhas.length; i += 50) await MC.nuvem.rest('POST', T + '?on_conflict=user_id,tipo,id', linhas.slice(i, i + 50), 'resolution=merge-duplicates,return=minimal');
+      cods = Object.assign({}, novo); codsHora = Date.now();
+    } catch (e) { MC.aviso('📴 Sem conexão com a nuvem: o código ficou guardado neste aparelho.'); return kvSet0(k, v); }
+  };
+  // ao entrar: o que ficou de cópia ANTIGA no aparelho (conversas sem foto e códigos) e JÁ ESTÁ IGUAL na nuvem
+  // sai do aparelho sozinho. O que não está na nuvem SOBE primeiro. Nada se perde: a nuvem é a cópia.
+  async function enxugar() {
+    if (!ligado()) return;
+    let subiu = 0, tirou = 0;
+    try {
+      const velhos = (await kv0('codigos', {})) || {}; const ids = Object.keys(velhos);
+      if (ids.length) {
+        const na = await codsDaNuvem(true); const faltam = ids.filter((id) => !na[id]).map((id) => ({ tipo: 'codigo', id, dados: velhos[id], apagado: false, atualizado: Date.now() }));
+        for (let i = 0; i < faltam.length; i += 50) await MC.nuvem.rest('POST', T + '?on_conflict=user_id,tipo,id', faltam.slice(i, i + 50), 'resolution=merge-duplicates,return=minimal');
+        subiu += faltam.length; faltam.forEach((x) => { na[x.id] = x.dados; });
+        await kvSet0('codigos', {}); tirou += ids.length;
+      }
+      const aqui = await local.todas(); const pend = MC.pref.get('online:pendentes', {});
+      if (aqui.length) {
+        const l = await MC.nuvem.rest('GET', T + '?select=id,atualizado&tipo=eq.conversa&limit=5000'); const na = new Map((l || []).map((r) => [r.id, +r.atualizado]));
+        for (const c of aqui) {
+          if (pend[c.id] || temFotos(c)) continue;
+          if (!na.has(c.id) || (c.atualizado || 0) > na.get(c.id)) { await MC.nuvem.rest('POST', T + '?on_conflict=user_id,tipo,id', [{ tipo: 'conversa', id: c.id, dados: semFotos(c), apagado: false, atualizado: c.atualizado || Date.now() }], 'resolution=merge-duplicates,return=minimal'); subiu++; }
+          await local.apagar(c.id); tirou++;
+        }
+      }
+    } catch (e) { return; } // sem internet: tenta na próxima vez
+    if (tirou) MC.aviso('☁️ Tirei do aparelho ' + tirou + ' cópia(s) antiga(s) que já estavam na nuvem' + (subiu ? ' (' + subiu + ' subiram antes)' : '') + '. Agora fica tudo só lá.', 'ok');
+  }
+  MC.on && MC.on('nuvem-entrou', () => setTimeout(enxugar, 1500));
+  document.addEventListener('DOMContentLoaded', () => setTimeout(enxugar, 6000));
+
   window.addEventListener('online', () => subirPendentes());
   document.addEventListener('DOMContentLoaded', () => setTimeout(subirPendentes, 3000));
-  MC.online = { ligado, liberar, ocupa, subirPendentes };
+  MC.online = { ligado, liberar, ocupa, subirPendentes, enxugar, codsDaNuvem, esquecerCodigos: () => { cods = null; } };
 })(window.MC);

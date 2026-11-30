@@ -78,7 +78,7 @@
       if (a === 'nenhum') { itens.forEach((i) => { i.marcado = false; }); pintar(); }
       if (a === 'mandar' || a === 'arvore') {
         b.disabled = true; b.textContent = '⏳ Pegando os arquivos…';
-        let t = rotulo + ': ' + titulo + ' (' + todos.length + ' arquivos)\nÁrvore:\n' + todos.slice(0, 400).map((x) => '- ' + x.nome).join('\n') + (todos.length > 400 ? '\n- …' : '') + '\n';
+        let t = rotulo + ': ' + titulo + ' (' + todos.length + ' arquivos)\nÁrvore:\n' + todos.map((x) => '- ' + x.nome).join('\n') + '\n';
         if (a === 'mandar') for (const i of itens.filter((x) => x.marcado)) { try { t += '\nArquivo: ' + i.nome + '\n```\n' + lerTexto(await i.ler()) + '\n```\n'; } catch (er) { t += '\n(⚠ ' + i.nome + ': ' + er.message + ')\n'; } }
         const ent = MC.$('#entrada'); ent.value += (ent.value ? '\n\n' : '') + t; ent.dispatchEvent(new Event('input'));
         MC.aviso('📦 ' + (a === 'mandar' ? itens.filter((x) => x.marcado).length + ' arquivo(s)' : 'a árvore') + ' na caixa de texto. Escreva o que quer e envie.', 'ok');

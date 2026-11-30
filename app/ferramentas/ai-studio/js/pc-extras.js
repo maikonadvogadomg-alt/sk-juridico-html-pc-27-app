@@ -66,7 +66,7 @@
 
   // ── 🗣 voz natural (Francisca/Francisco/Antônio) ──
   const VOZES = [['', 'Voz do aparelho (a de antes)'], ['pt-BR-FranciscaNeural', 'Francisca (natural, grátis)'], ['pt-BR-FranciscoNeural', 'Francisco (natural, grátis)'], ['pt-BR-AntonioNeural', 'Antônio (natural, grátis)'], ['pt-BR-ThalitaNeural', 'Thalita (natural, grátis)']];
-  const vozNatural = () => lerPref('vozNatural', 'pt-BR-FranciscaNeural');
+  const vozNatural = () => lerPref('vozNatural', 'pt-BR-FranciscoNeural');
   let tocando = null, idFala = 0;
   function limparTexto(t) { return String(t).replace(/```[\s\S]*?(```|$)/g, ' (tem um bloco de código na tela) ').replace(/`([^`]+)`/g, '$1').replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/https?:\/\/\S+/g, ' link ').replace(/[#*_>~|•]/g, ' ').replace(/\s+/g, ' ').trim(); }
   function pedacos(t) { const out = []; let cur = ''; (t.match(/[^.!?;:\n]+[.!?;:]*\s*/g) || [t]).forEach((p) => { if ((cur + p).length > 1400) { if (cur.trim()) out.push(cur); cur = p; } else cur += p; }); if (cur.trim()) out.push(cur); return out; }
@@ -82,15 +82,27 @@
     }
     if (id === idFala && aoAcabar) aoAcabar();
   }
+  // 🔇 27/11: botão CALAR sempre que estiver falando, e nada de voz de robô quando a natural falha
+  function botaoCalar(mostrar) {
+    let b = $id('pcCalar');
+    if (!b) { b = document.createElement('button'); b.id = 'pcCalar'; b.textContent = '🔇 Calar'; b.style.cssText = 'position:fixed;right:14px;bottom:90px;z-index:9500;padding:12px 18px;border-radius:24px;border:0;background:#b91c1c;color:#fff;font-size:16px;box-shadow:0 4px 14px rgba(0,0,0,.4)'; b.onclick = () => { try { MODULE_Voice.stopSpeaking(); } catch (e) {} try { S().autoRead = false; MODULE_Storage.saveSoon(); const c = $id('autoReadCheck'); if (c) c.checked = false; } catch (e) {} botaoCalar(false); toast('🔇 Calei e desliguei o "Ler respostas".', 'success'); }; document.body.appendChild(b); }
+    b.hidden = !mostrar;
+  }
+  const vozBoaDoAparelho = () => { try { return speechSynthesis.getVoices().some((v) => /pt-br-x-pte|natural|neural|online/i.test(v.name + ' ' + v.voiceURI) && /^pt/i.test(v.lang)); } catch (e) { return false; } };
   function ligarVoz() {
     if (typeof MODULE_Voice === 'undefined') return;
     const falar0 = MODULE_Voice.speak, parar0 = MODULE_Voice.stopSpeaking;
+    const fim = (cb) => () => { botaoCalar(false); if (cb) cb(); };
     MODULE_Voice.speak = function (texto, aoAcabar) {
-      if (!vozNatural()) return falar0(texto, aoAcabar);
+      botaoCalar(true);
+      if (!vozNatural()) return falar0(texto, fim(aoAcabar));
       parar0();
-      falarNatural(texto, aoAcabar).catch(() => { toast('🗣 A voz natural não respondeu — usei a voz do aparelho.', 'warn'); falar0(texto, aoAcabar); });
+      falarNatural(texto, fim(aoAcabar)).catch(() => {
+        if (vozBoaDoAparelho()) { toast('🗣 A voz natural não respondeu — usei a voz boa do aparelho.', 'warn'); falar0(texto, fim(aoAcabar)); }
+        else { botaoCalar(false); toast('🔇 A voz natural (Francisco) não está ligada, e a do aparelho é de robô: não li. Ligue a voz no PC/Termux.', 'warn'); }
+      });
     };
-    MODULE_Voice.stopSpeaking = function () { idFala++; try { tocando && tocando.pause(); } catch (e) {} parar0(); };
+    MODULE_Voice.stopSpeaking = function () { idFala++; try { tocando && tocando.pause(); } catch (e) {} parar0(); botaoCalar(false); };
   }
 
   // ── painel ⏱ ──
@@ -166,7 +178,11 @@
     ['dividir-juntar', '✂️ Dividir/Juntar', 'Divide texto grande em pedaços e junta de volta.'],
     ['markdown', '📝 Markdown', 'Visualizador de Markdown (o .md que o Claude faz).'],
     ['leitor-backup', '📂 Leitor de backup', 'Lê backups (AI Studio, ChatGPT…). Para trazer as conversas para cá: ☰ → 📂 Importar backup.'],
-    ['chat-rapido', '💬 Chat rápido', 'O chat antigo (Chat IA Pro): Gemini (AIza ou AQ.), Groq, OpenRouter, Monica…']];
+    ['chat-rapido', '💬 Chat rápido', 'O chat antigo (Chat IA Pro): Gemini (AIza ou AQ.), Groq, OpenRouter, Monica…'],
+    ['banco-neon', '🗄 Banco (Neon)', 'Veja as tabelas, baixe o backup e mande o ESQUEMA para o chat (🤖 Mandar o esquema para a IA).'],
+    ['gerenciador-chaves', '🔑 Chaves', 'Guarde as chaves só neste aparelho (com senha se quiser), teste e copie.'],
+    ['desmontador-backup', '♻️ Restaurador', 'Abre backups de qualquer tamanho (.json, .zip…) e manda para o chat (🤖).'],
+    ['navegador-sk/index', '🌐 Navegador 🇧🇷', 'Abre sites aqui dentro, lê e traduz; quando o site bloqueia, tenta em cascata.']];
   let ferrAtual = 'imagem';
   function mandarParaChat(texto) {
     const inp = $id('userInput'); if (!inp) return;
@@ -284,9 +300,9 @@
     };
   }
 
+  window.PC_EXTRAS = { decodificar, fotoEmTexto, ocr, registrar, abrirPainel, abrirTerminal, falarNatural, abrirFerramentas, mandarParaChat, enviarEmPartes, partes, abrirMiniSK, converterBackup };
   // 📥 25/11: o SK Jurídico (ou outra página que abriu o AI Studio) pode mandar texto direto para a caixa do chat
   window.addEventListener('message', (e) => { const d = e.data; if (d && typeof d.paraAIStudio === 'string' && d.paraAIStudio.trim()) mandarParaChat(d.paraAIStudio); });
-  window.PC_EXTRAS = { decodificar, fotoEmTexto, ocr, registrar, abrirPainel, abrirTerminal, falarNatural, abrirFerramentas, mandarParaChat, enviarEmPartes, partes, abrirMiniSK, converterBackup };
   ligarImportacao();
   ligarVoz();
   // 🦙 no programa do PC: se a IA escolhida é o Ollama, liga ele escondido (sem janela preta)

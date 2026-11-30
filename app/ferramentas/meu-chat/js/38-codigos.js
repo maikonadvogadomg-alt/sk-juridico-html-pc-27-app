@@ -7,7 +7,7 @@
   const E = MC.esc;
   const EXT = { html: 'html', htm: 'html', tsx: 'tsx', jsx: 'jsx', js: 'js', javascript: 'js', ts: 'ts', css: 'css', python: 'py', py: 'py', json: 'json', md: 'md', sh: 'sh', bash: 'sh', sql: 'sql' };
   const todos = async () => (await MC.banco.kv('codigos', {})) || {};
-  async function gravar(m, id) { await MC.banco.kvSet('codigos', m); if (MC.nuvem && MC.nuvem.marcar) MC.nuvem.marcar('codigo', id); }
+  async function gravar(m, id) { await MC.banco.kvSet('codigos', m); if (MC.nuvem && MC.nuvem.marcar && !(MC.online && MC.online.ligado())) MC.nuvem.marcar('codigo', id); } // no modo online o kvSet já mandou direto para a nuvem
   function tituloDe(lang, cod) {
     const t = (/<title>([^<]{2,80})<\/title>/i.exec(cod) || /^\s*(?:\/\/|#|<!--)\s*(.{3,60})/m.exec(cod) || [])[1];
     return (t || ('Código ' + (lang || '') + ' de ' + new Date().toLocaleDateString('pt-BR'))).trim();

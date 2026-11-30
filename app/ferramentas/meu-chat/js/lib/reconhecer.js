@@ -26,6 +26,19 @@
   };
   const NOMES_ANTIGO = { ementas: 'ementas', doc_templates: 'modelos de documento', prompt_templates: 'modelos de pedido', custom_actions: 'ações personalizadas (o motor que você criou)', ai_history: 'histórico da IA', snippets: 'códigos (playground)', conversations: 'conversas', messages: 'mensagens' };
 
+  // tabela com um TÍTULO curto e um TEXTO longo de instrução (prompt) → é uma lista de comandos prontos
+  function pareceComando(nome, linhas) {
+    if (!linhas.length) return null;
+    const cols = colunas(linhas); const amostra = linhas.slice(0, 30);
+    const media = (c) => amostra.reduce((t, r) => t + String(r[c] == null ? '' : (typeof r[c] === 'object' ? JSON.stringify(r[c]) : r[c])).length, 0) / amostra.length;
+    const txt = cols.filter((c) => /prompt|texto|text|conteudo|content|template|instruc|instruction|corpo|body|comando|modelo|descricao|description/i.test(c)).sort((a, b) => media(b) - media(a))[0] || cols.filter((c) => !/^(id|uuid|.*_id|created|updated|criado|atualizado)/i.test(c)).sort((a, b) => media(b) - media(a))[0];
+    if (!txt || media(txt) < 120) return null;
+    const nomeDiz = /prompt|comando|acao|action|instruc|modelo|template|tvg|regra|rule/i.test(nome) || /prompt|instruc|instruction|comando/i.test(txt);
+    if (!nomeDiz && media(txt) < 400) return null;
+    const tit = cols.filter((c) => c !== txt && /titulo|title|nome|name|label|acao|action|assunto|tipo|categoria/i.test(c))[0] || null;
+    return { tit, txt };
+  }
+
   function deTabelas(tabelas, p, achados) {
     for (const [nome, linhas0] of Object.entries(tabelas || {})) {
       const linhas = Array.isArray(linhas0) ? linhas0 : [];
@@ -53,7 +66,12 @@
         }
         achados.push({ nome: 'conversations + messages (SK Jurídico 1.7)', reconhecido: true, linhas: linhas.length, detalhe: linhas.length + ' conversa(s) com ' + msgs.length + ' mensagem(ns) → SK Jurídico HTML' });
       } else if (nome === 'messages' && tabelas.conversations) { /* já foi junto com conversations */ }
-      else {
+      else if (pareceComando(nome, linhas)) {
+        // 🧾 28/11: tabela de PROMPTS/COMANDOS prontos (ex.: os do tribunal) → viram ⭐ ações do ⚡ Processar
+        const { tit, txt } = pareceComando(nome, linhas); let n = 0;
+        for (const [i, r] of linhas.entries()) { const t = String(r[txt] || '').trim(); if (!t) continue; p.juridico.lojas.regras.push({ id: 'imp-' + nome + '-' + (r.id != null ? r.id : i), tipo: 'acao', titulo: String((tit && r[tit]) || t.split('\n')[0]).slice(0, 80), texto: t, ativa: true, origem: nome, criado: Date.now() + i }); n++; }
+        achados.push({ nome: nome + ' (comandos/prompts prontos)', reconhecido: true, linhas: linhas.length, detalhe: n + ' comando(s) → viram ⭐ ações no ⚡ Processar do SK Jurídico (colunas: ' + (tit || '—') + ' + ' + txt + ')' });
+      } else {
         p.outros.push({ nome, linhas });
         achados.push({ nome, reconhecido: false, linhas: linhas.length, detalhe: 'não é de nenhum app conhecido. Colunas: ' + (colunas(linhas).join(', ') || '(vazia)') });
       }

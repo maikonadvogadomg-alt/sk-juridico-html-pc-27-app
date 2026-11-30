@@ -31,7 +31,7 @@
 </style>
 </head>
 <body>
-<h1>🗄 Banco de Dados (Neon) <span class="mut">v18/11</span></h1>
+<h1>🗄 Banco de Dados (Neon) <span class="mut">v27/11</span></h1>
 <p class="mut">Cole o endereço do seu Neon e veja as tabelas, o que tem dentro, baixe tudo e crie tabelas — sem abrir o site em inglês. Comando que <b>muda ou apaga</b> pede confirmação.</p>
 
 <div class="card">
@@ -49,7 +49,7 @@
   <div class="card" id="rc-card">
     <b>🔎 Reconhecer este banco</b>
     <p class="mut">Lê tudo, descobre <b>de qual app é cada coisa</b> (Meu Chat, SK Jurídico, o SK Jurídico 1.7 antigo da Replit…) e devolve para o lugar certo — sem você mexer em JSON. Também baixa cada parte separada e o <b>formato</b> do banco (para nenhuma IA criar tabela errada).</p>
-    <div class="linha"><button class="p" id="rc-ir">🔎 Reconhecer</button><button id="rc-formato">📐 Baixar o formato (esquema)</button></div>
+    <div class="linha"><button class="p" id="rc-ir">🔎 Reconhecer</button><button id="rc-formato">📐 Baixar o formato (esquema)</button><button class="p" id="rc-ia">🤖 Mandar o esquema para a IA</button><button class="p" id="rc-arrumar" hidden>🔧 Consertar o banco do jurídico (cria o que falta)</button><button id="rc-ia-tudo">🤖 Mandar TUDO (dados) para a IA</button></div>
     <div id="rc-res"></div>
   </div>
   <div class="card" id="ver" hidden>
@@ -122,6 +122,19 @@
   };
   const NOMES_ANTIGO = { ementas: 'ementas', doc_templates: 'modelos de documento', prompt_templates: 'modelos de pedido', custom_actions: 'ações personalizadas (o motor que você criou)', ai_history: 'histórico da IA', snippets: 'códigos (playground)', conversations: 'conversas', messages: 'mensagens' };
 
+  // tabela com um TÍTULO curto e um TEXTO longo de instrução (prompt) → é uma lista de comandos prontos
+  function pareceComando(nome, linhas) {
+    if (!linhas.length) return null;
+    const cols = colunas(linhas); const amostra = linhas.slice(0, 30);
+    const media = (c) => amostra.reduce((t, r) => t + String(r[c] == null ? '' : (typeof r[c] === 'object' ? JSON.stringify(r[c]) : r[c])).length, 0) / amostra.length;
+    const txt = cols.filter((c) => /prompt|texto|text|conteudo|content|template|instruc|instruction|corpo|body|comando|modelo|descricao|description/i.test(c)).sort((a, b) => media(b) - media(a))[0] || cols.filter((c) => !/^(id|uuid|.*_id|created|updated|criado|atualizado)/i.test(c)).sort((a, b) => media(b) - media(a))[0];
+    if (!txt || media(txt) < 120) return null;
+    const nomeDiz = /prompt|comando|acao|action|instruc|modelo|template|tvg|regra|rule/i.test(nome) || /prompt|instruc|instruction|comando/i.test(txt);
+    if (!nomeDiz && media(txt) < 400) return null;
+    const tit = cols.filter((c) => c !== txt && /titulo|title|nome|name|label|acao|action|assunto|tipo|categoria/i.test(c))[0] || null;
+    return { tit, txt };
+  }
+
   function deTabelas(tabelas, p, achados) {
     for (const [nome, linhas0] of Object.entries(tabelas || {})) {
       const linhas = Array.isArray(linhas0) ? linhas0 : [];
@@ -149,7 +162,12 @@
         }
         achados.push({ nome: 'conversations + messages (SK Jurídico 1.7)', reconhecido: true, linhas: linhas.length, detalhe: linhas.length + ' conversa(s) com ' + msgs.length + ' mensagem(ns) → SK Jurídico HTML' });
       } else if (nome === 'messages' && tabelas.conversations) { /* já foi junto com conversations */ }
-      else {
+      else if (pareceComando(nome, linhas)) {
+        // 🧾 28/11: tabela de PROMPTS/COMANDOS prontos (ex.: os do tribunal) → viram ⭐ ações do ⚡ Processar
+        const { tit, txt } = pareceComando(nome, linhas); let n = 0;
+        for (const [i, r] of linhas.entries()) { const t = String(r[txt] || '').trim(); if (!t) continue; p.juridico.lojas.regras.push({ id: 'imp-' + nome + '-' + (r.id != null ? r.id : i), tipo: 'acao', titulo: String((tit && r[tit]) || t.split('\n')[0]).slice(0, 80), texto: t, ativa: true, origem: nome, criado: Date.now() + i }); n++; }
+        achados.push({ nome: nome + ' (comandos/prompts prontos)', reconhecido: true, linhas: linhas.length, detalhe: n + ' comando(s) → viram ⭐ ações no ⚡ Processar do SK Jurídico (colunas: ' + (tit || '—') + ' + ' + txt + ')' });
+      } else {
         p.outros.push({ nome, linhas });
         achados.push({ nome, reconhecido: false, linhas: linhas.length, detalhe: 'não é de nenhum app conhecido. Colunas: ' + (colunas(linhas).join(', ') || '(vazia)') });
       }
@@ -425,6 +443,45 @@
     try { const { cols, cont } = await colunasEContagem(); baixar('formato-do-banco-' + hoje() + '.md', Reconhecer.formatoMarkdown(cols, cont), 'text/markdown;charset=utf-8'); $('#rc-res').innerHTML = '<p class="st ok">🟢 Formato baixado. Mande este arquivo para qualquer IA antes de pedir tabela nova.</p>'; }
     catch (e) { $('#rc-res').innerHTML = '<p class="st er">' + E(traduzir(e)) + '</p>'; }
   };
+  // 🤖 27/11: manda o esquema (ou o banco inteiro) para a conversa do app onde esta ferramenta está aberta
+  function mandarIA(nome, texto) {
+    let P = null; try { P = window.parent !== window ? window.parent : null; } catch (e) {}
+    try { if (P && P.PC_EXTRAS && P.PC_EXTRAS.mandarParaChat) { P.PC_EXTRAS.mandarParaChat(texto); return true; } } catch (e) {}
+    try { if (P && P.J && P.J.conversa) { P.J.conversa.comContexto(nome, texto); P.J.abrirAba('conversa'); return true; } } catch (e) {}
+    try { if (P && P.MC && P.MC.contextos) { P.MC.contextos.novo('📎 ' + nome, texto); try { P.MC.contextos.pintar(); } catch (e) {} try { P.document.body.classList.remove('mesa-cheia'); } catch (e) {} if (P.MC.aviso) P.MC.aviso('📎 "' + nome + '" foi para os 📌 Contextos (vai junto na próxima pergunta).', 'ok'); return true; } } catch (e) {}
+    navigator.clipboard.writeText(texto).catch(() => {}); $('#rc-res').innerHTML = '<p class="st ok">📋 Aberto fora do app: copiei. Cole na conversa da IA (ou no chat profissional).</p>'; return false;
+  }
+  $('#rc-ia').onclick = async () => {
+    if (!sql) { $('#rc-res').innerHTML = '<p class="st er">Conecte primeiro (🔌 lá em cima).</p>'; return; }
+    try { $('#rc-res').innerHTML = '<p class="mut">⏳ Lendo o formato…</p>'; const { cols, cont } = await colunasEContagem(); const md = Reconhecer.formatoMarkdown(cols, cont) + '\n\n## Exemplos e o que é de cada app\n' + (await esquema()); if (mandarIA('Esquema do banco Neon', md)) $('#rc-res').innerHTML = '<p class="st ok">🟢 Esquema mandado para a conversa.</p>'; }
+    catch (e) { $('#rc-res').innerHTML = '<p class="st er">' + E(traduzir(e)) + '</p>'; }
+  };
+  $('#rc-ia-tudo').onclick = async () => {
+    if (!sql) { $('#rc-res').innerHTML = '<p class="st er">Conecte primeiro (🔌 lá em cima).</p>'; return; }
+    try { const t = await lerTudo(); const tx = Object.entries(t).map(([k, v]) => '## Tabela ' + k + ' (' + v.length + ' linhas)\n' + JSON.stringify(v)).join('\n\n'); if (mandarIA('Banco Neon inteiro', tx)) $('#rc-res').innerHTML = '<p class="st ok">🟢 Banco inteiro mandado para a conversa (' + Math.round(tx.length / 1024) + ' KB).</p>'; }
+    catch (e) { $('#rc-res').innerHTML = '<p class="st er">' + E(traduzir(e)) + '</p>'; }
+  };
+  // 🔧 28/11: aberto DENTRO do jurídico → a IA conhece o ambiente inteiro (as tabelas que o jurídico espera)
+  // e o botão "Consertar" roda sozinho o mesmo preparo do jurídico neste banco (cria só o que falta, não apaga nada).
+  (function ambienteDoJuridico() {
+    let P = null; try { P = window.parent !== window ? window.parent : null; } catch (e) {}
+    try {
+      if (!P || !P.J) return;
+      let sqlApp = '';
+      const neonAtivo = !!(P.J.conta && P.J.conta.ativa && P.J.conta.ativa());
+      if (neonAtivo && P.J.conta.SQL) sqlApp = '-- SK Jurídico (conta no Neon): tabelas e funções que o app usa\n' + P.J.conta.SQL.filter((x) => !/role|password/i.test(x)).join(';\n') + ';';
+      else if (P.J.nuvem && P.J.nuvem.SQL_TABELAS) sqlApp = P.J.nuvem.SQL_TABELAS;
+      if (sqlApp) localStorage.setItem('sk:esquemaProjeto', sqlApp + '\n-- Regras: o app grava tudo pelas funções sk_… com o usuário limitado do app; cada parte tem a sua tabela jur_… (usuario_id, id, titulo, dados jsonb, apagado, atualizado). Para consertar, NÃO apague nada: rode o preparo de novo (create if not exists).');
+      if (neonAtivo && P.J.conta.preparar) {
+        $('#rc-arrumar').hidden = false;
+        $('#rc-arrumar').onclick = async () => {
+          const c = $('#conn').value.trim(); if (!sql || !c) { $('#rc-res').innerHTML = '<p class="st er">Conecte primeiro (🔌 lá em cima), com o endereço do DONO do banco.</p>'; return; }
+          try { const n = await P.J.conta.preparar(c, (t) => { $('#rc-res').innerHTML = '<p class="mut">' + E(t) + '</p>'; }); $('#rc-res').innerHTML = '<p class="st ok">✅ Banco do jurídico consertado (' + n + ' passos, nada apagado). Agora entre no jurídico com e-mail e senha (ou ✨ Criar conta na 1ª vez).</p>'; listar(); }
+          catch (e) { $('#rc-res').innerHTML = '<p class="st er">❌ ' + E(traduzir(e)) + '</p><p class="mut">Toque em 🤖 Pedir à IA lá embaixo e cole esse erro: ela já sabe como o jurídico precisa do banco.</p>'; }
+        };
+      }
+    } catch (e) {}
+  })();
   // ---------- 🤖 PEDIR À IA (17/11) ----------
   // Usa a IA do app onde esta ferramenta está aberta (Mini SK, SK Jurídico). Sem IA por perto: copia o pedido.
   const SIS = 'Você é o ajudante de BANCO DE DADOS (PostgreSQL, no Neon) de um advogado que NÃO sabe programar e NÃO lê inglês.\n' +

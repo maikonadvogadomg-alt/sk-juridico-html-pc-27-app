@@ -142,9 +142,12 @@
     if (!/^postgres(ql)?:\/\//i.test(c)) throw new Error('Cole o endereço do Neon que começa com postgresql:// (o do dono, com a senha).');
     const host = (c.match(/@([^/:?]+)/) || [])[1] || '';
     const base = (h) => h.replace(/-pooler/, '');
-    if (host && base(host) !== base(CN.host)) throw new Error('Esse endereço é de OUTRO banco (' + host + '). O app está ligado no banco ' + CN.host + '. Use o endereço desse, ou me avise para eu trocar o banco embutido.');
+    // 28/11: endereço de OUTRO banco → o app passa a usar esse (prepara as tabelas lá e guarda só o servidor, sem senha)
+    const trocar = host && base(host) !== base(CN.host);
+    const bancoNome = (c.match(/\/([^/?]+)(\?|$)/) || [])[1] || 'neondb';
     let i = 0;
     for (const s of SQL) { i++; if (aviso) aviso('⏳ Preparando o banco… ' + i + '/' + SQL.length); await NuvemNeon.consulta(c, s, []); }
+    if (trocar || bancoNome !== (CN.banco || 'neondb')) { try { localStorage.setItem('sk:conta:banco', JSON.stringify({ host, banco: bancoNome })); localStorage.removeItem(KS); } catch (e) {} CN.host = host; CN.banco = bancoNome; if (aviso) aviso('🔁 O app agora usa o banco ' + host.split('.')[0] + '. Faça o mesmo (colar o endereço e preparar) uma vez em cada aparelho.'); }
     return SQL.length;
   }
 

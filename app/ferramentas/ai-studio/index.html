@@ -301,6 +301,7 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent)}
       <div class="input-options">
         <label title="Pesquisar na web (Serper) antes de responder"><input type="checkbox" id="webSearchCheck"> 🌐 Web</label>
         <label title="Ler as respostas em voz alta"><input type="checkbox" id="autoReadCheck" onchange="MODULE_Settings.quick('autoRead',this.checked)"> 🔊 Ler respostas</label>
+        <label title="Se o navegador bloquear (Monica, Perplexity), tenta pelo corsproxy.io. A chave passa por lá: só para testar."><input type="checkbox" id="proxyGratisCheck" onchange="MODULE_Settings.quick('proxyGratis',this.checked)"> 🔀 Proxy grátis</label>
         <label title="🌡️ Temperatura = criatividade. Para CÓDIGO use baixa (0.2 a 0.5): erra menos. Alta (1 a 2) inventa mais e erra mais.">🌡️ criatividade
           <input type="range" min="0" max="2" step="0.1" value="0.4" id="tempSlider" style="width:70px;accent-color:var(--accent)"
                  oninput="document.getElementById('tempVal').textContent=this.value;MODULE_Settings.quick('temperature',+this.value)">
@@ -386,6 +387,9 @@ select:focus,input:focus,textarea:focus{border-color:var(--accent)}
     <h2>⚙️ Configurações</h2>
 
     <div class="section-title">🔑 Chaves de API (ficam só neste navegador)</div>
+    <div class="form-group"><label>🔎 Cole QUALQUER chave aqui (eu reconheço de quem é)</label>
+      <div class="api-row"><input type="password" id="keyAuto" placeholder="AIza… · gsk_… · pplx-… · sk-or-… · sk-ant-…" autocomplete="off" oninput="(function(v){v=v.trim();var t=/^(AIza|AQ\.)/.test(v)?'gemini':/^gsk_/.test(v)?'groq':/^pplx-/.test(v)?'perplexity':/^sk-or-/.test(v)?'openrouter':/^sk-ant-/.test(v)?'anthropic':/^xai-/.test(v)?'xai':'';var m=document.getElementById('keyAutoMsg');if(!v){m.textContent='';return;}if(!t){m.textContent='Não reconheci pelo começo. Se for Monica, OpenAI ou DeepSeek (começam com sk-), cole no campo certo aqui embaixo.';return;}var f=document.getElementById('key_'+t);if(f){f.value=v;m.textContent='✅ É '+t+'. Coloquei no campo certo. Toque em Salvar.';document.getElementById('keyAuto').value='';}})(this.value)"></div>
+      <p id="keyAutoMsg" style="font-size:12px;opacity:.8;margin:4px 0 0"></p></div>
     <div id="keysContainer"></div>
     <div class="form-group">
       <label>🌐 Serper (pesquisa web) — serper.dev</label>
@@ -543,6 +547,7 @@ const PROVIDERS = {
   deepseek:   { name: 'DeepSeek',           type: 'openai', base: 'https://api.deepseek.com/v1', models: ['deepseek-chat', 'deepseek-reasoner'], hint: 'sk-...' },
   mistral:    { name: 'Mistral',            type: 'openai', base: 'https://api.mistral.ai/v1', models: ['mistral-large-latest', 'codestral-latest', 'mistral-small-latest'], hint: '' },
   xai:        { name: 'xAI Grok',           type: 'openai', base: 'https://api.x.ai/v1', models: ['grok-4', 'grok-3-mini'], hint: 'xai-...' },
+  perplexity: { name: 'Perplexity (traz as fontes)', type: 'openai', base: 'https://api.perplexity.ai', models: ['sonar', 'sonar-pro', 'sonar-reasoning'], hint: 'pplx-...' },
   monica:     { name: 'Monica (chave de API)', type: 'openai', base: 'https://openapi.monica.im/v1', models: ['gpt-4o'], hint: 'sk-... (platform.monica.im)' },
   ollama:     { name: 'Ollama (local)',     type: 'openai', models: ['llama3.2', 'qwen2.5-coder', 'mistral'], hint: '' },
   custom:     { name: 'Personalizado',      type: 'openai', models: [], hint: 'chave (se precisar)' }
@@ -839,7 +844,23 @@ const MODULE_AI = (() => {
       if (!/^(o\d|gpt-5)/i.test(model)) body.temperature = o.temperature; // modelos de raciocínio não aceitam temperature
     } else { body.max_tokens = o.maxTokens; body.temperature = o.temperature; }
     let res;
-    try { res = await fetch(base + '/chat/completions', { method: 'POST', signal: o.signal, headers: oaHeaders(p), body: JSON.stringify(body) }); }
+    if (p === 'perplexity') { // pergunta e resposta alternadas, começando pela pergunta
+      const sys = body.messages.filter(m => m.role === 'system'), rest = [];
+      body.messages.filter(m => m.role !== 'system').forEach(m => { const role = m.role === 'assistant' ? 'assistant' : 'user'; const u = rest[rest.length - 1]; const c = typeof m.content === 'string' ? m.content : (Array.isArray(m.content) ? m.content.map(x => x.text || '').join('\n') : ''); if (u && u.role === role) u.content += '\n\n' + c; else rest.push({ role, content: c }); });
+      if (rest.length && rest[0].role !== 'user') rest.unshift({ role: 'user', content: '(continuação)' });
+      body.messages = sys.concat(rest);
+    }
+    try {
+      try { res = await fetch(base + '/chat/completions', { method: 'POST', signal: o.signal, headers: oaHeaders(p), body: JSON.stringify(body) }); }
+      catch (e0) { // 🔀 27/11: cascata — o navegador bloqueou (CORS: Monica, Perplexity…)
+        if (e0.name === 'AbortError' || p === 'ollama') throw e0;
+        let host = ''; try { host = (parent.location.hostname || location.hostname); } catch (e1) { host = location.hostname; }
+        let feito = false;
+        if (host === '127.0.0.1') { try { const port = (() => { try { return parent.location.port; } catch (e2) { return location.port; } })(); res = await fetch('http://127.0.0.1:' + port + '/proxy/ia', { method: 'POST', signal: o.signal, headers: { ...oaHeaders(p), 'x-destino': base + '/chat/completions' }, body: JSON.stringify(body) }); feito = res.status !== 404; } catch (e3) {} }
+        if (!feito && S().proxyGratis) { res = await fetch('https://corsproxy.io/?' + encodeURIComponent(base + '/chat/completions'), { method: 'POST', signal: o.signal, headers: oaHeaders(p), body: JSON.stringify(body) }); feito = true; }
+        if (!feito) throw new Error(e0.message + ' — o navegador bloqueou. No programa do PC ou no APK vai direto; para testar aqui, ligue o 🔀 proxy grátis em ⚙️.');
+      }
+    }
     catch (e) {
       if (e.name === 'AbortError') throw e;
       if (p === 'ollama') throw new Error('Não conectei no Ollama. Inicie com a variável OLLAMA_ORIGINS="*" e confira a URL em ⚙️.');
@@ -851,6 +872,8 @@ const MODULE_AI = (() => {
     const msg = d.choices?.[0]?.message;
     let txt = msg?.content;
     if (Array.isArray(txt)) txt = txt.map(x => x.text || '').join('');
+    const fontes = d.citations || (d.search_results || []).map(x => x.url);
+    if (txt && fontes && fontes.length) txt += '\n\n**Fontes:**\n' + fontes.map((u, i) => (i + 1) + '. ' + u).join('\n');
     if (!txt) throw new Error('Resposta vazia de ' + PROVIDERS[p].name + (d.choices?.[0]?.finish_reason ? ` (${d.choices[0].finish_reason})` : ''));
     return txt;
   }
@@ -1869,6 +1892,7 @@ function refreshAll() {
   $('tempSlider').value = S().temperature; $('tempVal').textContent = S().temperature;
   $('maxTokens').value = S().maxTokens;
   $('autoReadCheck').checked = !!S().autoRead;
+  if ($('proxyGratisCheck')) $('proxyGratisCheck').checked = !!S().proxyGratis;
   MODULE_UI.updatePlaceholder();
   if (!STATE.codeTabs.length) STATE.codeTabs.push({ id: uid('tab'), name: 'index.html', content: '', language: 'html' });
   STATE.activeCodeTab = Math.max(0, Math.min(STATE.activeCodeTab || 0, STATE.codeTabs.length - 1));

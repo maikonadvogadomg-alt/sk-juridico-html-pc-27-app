@@ -14,13 +14,14 @@
   <header id="topo">
     <button class="ic" id="bt-conversas" title="Conversas" aria-label="Conversas">☰</button>
     <div id="titulo"><b id="tit-conversa">Meu Chat</b><span id="tit-ia" class="mudo"></span></div>
-    <span class="chip" id="versao">v20/11-C</span>
+    <span class="chip" id="versao">v27/11-D</span>
     <button class="ic" id="bt-contextos" title="Contextos" aria-label="Contextos">📌</button>
     <button class="ic" id="bt-links" title="Links e navegador interno (não gasta IA)" aria-label="Links">🔗</button>
     <button class="ic" id="bt-codigos" title="Meus códigos guardados (playground)" aria-label="Meus códigos">🧪</button>
     <button class="ic" id="bt-gasto" title="Quanto gastou (tokens e reais)" aria-label="Gasto">💰</button>
     <button class="ic" id="bt-guia" title="Guia: o que é cada app e como usar" aria-label="Guia">🧭</button>
     <button class="ic" id="bt-memoria" title="Memória" aria-label="Memória">🧠</button>
+    <button class="ic" id="bt-cofre" title="Cofre de senhas e chaves" aria-label="Cofre">🔐</button>
     <button class="ic" id="bt-config" title="Configurar" aria-label="Configurar">⚙️</button>
   </header>
 
@@ -44,7 +45,7 @@
       <button class="ic" id="bt-arq" title="Mandar arquivo (texto, código) ou projeto .zip (abre aqui e você escolhe o que vai)" aria-label="Arquivo">📎</button>
       <button class="ic" id="bt-qr" title="Ler QR Code (câmera ou print)" aria-label="Ler QR Code">🔳</button>
       <input type="file" id="in-arq" multiple hidden>
-      <textarea id="entrada" rows="1" placeholder="Escreva, ou toque no 🎤…"></textarea>
+      <textarea id="entrada" rows="1" placeholder="Escreva ou fale 🎤"></textarea>
       <button class="ic grande" id="bt-mic" title="Falar" aria-label="Microfone">🎤</button>
       <button class="ic grande primario" id="bt-enviar" title="Enviar" aria-label="Enviar">➤</button>
     </div>
@@ -115,10 +116,13 @@
 <script src="js/00-base.js"></script>
 <script src="js/10-banco.js"></script>
 <script src="js/11-online.js"></script>
+<script src="js/lib/segredos.js"></script>
 <script src="js/nuvem-embutida.js"></script>
 <script src="js/lib/nuvem-neon.js"></script>
 <script src="js/12-nuvem.js"></script>
+<script src="js/13-aovivo.js"></script>
 <script src="js/14-entrada.js"></script>
+<script src="js/16-ver-nuvem.js"></script>
 <script src="js/20-provedores.js"></script>
 <script src="js/30-memoria.js"></script>
 <script src="js/33-contextos.js"></script>
